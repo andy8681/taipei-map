@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>第六章 第五節：教育財政制度改進發展之議題</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #34495e;
+            --accent: #0284c7;
+            --bg-body: #f8f9fa;
+            --bg-container: #ffffff;
+            --bg-h2: #f1f5f9;
+            --bg-th: #e0f2fe;
+            --bg-hover: #f0f9ff;
+            --bg-zebra: #f8fafc;
+            --border-color: #cbd5e1;
+            --border-light: #e2e8f0;
+            --highlight-bg: #fffbeb;
+            --highlight-border: #f59e0b;
+            --highlight-title: #b45309;
+            --text-main: #334155;
+            --text-muted: #64748b;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            line-height: 1.75;
+            margin: 0;
+            padding: 24px 16px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background-color: var(--bg-container);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(44, 62, 80, 0.08);
+            padding: 40px 44px;
+        }
+
+        /* 標題樣式：全部置左 */
+        header {
+            border-bottom: 3px solid var(--primary);
+            padding-bottom: 16px;
+            margin-bottom: 32px;
+            text-align: left;
+        }
+
+        .chapter-tag {
+            display: inline-block;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--accent);
+            background-color: var(--bg-th);
+            padding: 4px 12px;
+            border-radius: 4px;
+            margin-bottom: 8px;
+        }
+
+        h1 {
+            color: var(--primary);
+            font-size: 1.85rem;
+            margin: 4px 0 0 0;
+            text-align: left;
+            letter-spacing: 0.5px;
+        }
+
+        h2 {
+            color: var(--secondary);
+            font-size: 1.4rem;
+            text-align: left;
+            border-left: 5px solid var(--accent);
+            background-color: var(--bg-h2);
+            padding: 12px 18px;
+            border-radius: 6px;
+            margin: 36px 0 20px 0;
+        }
+
+        h3 {
+            color: var(--primary);
+            font-size: 1.18rem;
+            text-align: left;
+            border-bottom: 2px dashed var(--accent);
+            padding-bottom: 6px;
+            margin: 28px 0 16px 0;
+        }
+
+        .table-caption {
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: var(--secondary);
+            margin: 18px 0 8px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .table-caption::before {
+            content: "▪";
+            color: var(--accent);
+            font-size: 1.2rem;
+        }
+
+        /* 響應式表格容器 */
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            margin-bottom: 24px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: #ffffff;
+            font-size: 0.95rem;
+            min-width: 560px;
+        }
+
+        thead th {
+            background-color: var(--bg-th);
+            color: var(--primary);
+            font-weight: 700;
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 2px solid #bae6fd;
+            border-right: 1px solid #bae6fd;
+        }
+
+        thead th:last-child {
+            border-right: none;
+        }
+
+        thead th.text-center,
+        tbody td.text-center {
+            text-align: center;
+        }
+
+        tbody td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-light);
+            border-right: 1px solid var(--border-light);
+            vertical-align: top;
+        }
+
+        tbody td:last-child {
+            border-right: none;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* 斑馬紋 */
+        tbody tr:nth-child(even) {
+            background-color: var(--bg-zebra);
+        }
+
+        /* 滑鼠懸停高亮 */
+        tbody tr:hover {
+            background-color: var(--bg-hover);
+            transition: background-color 0.18s ease;
+        }
+
+        .col-key {
+            font-weight: 700;
+            color: var(--primary);
+            white-space: nowrap;
+        }
+
+        /* 表格內清單 */
+        td ul {
+            list-style-type: none;
+            padding-left: 0;
+            margin: 0;
+        }
+
+        td ul li {
+            margin-bottom: 8px;
+            padding-left: 0;
+        }
+
+        td ul li:last-child {
+            margin-bottom: 0;
+        }
+
+        .num {
+            font-weight: 700;
+            color: var(--accent);
+            margin-right: 4px;
+        }
+
+        .keyword {
+            font-weight: 700;
+            color: var(--secondary);
+        }
+
+        /* 獨立強調框 */
+        .highlight-box {
+            background-color: var(--highlight-bg);
+            border-left: 5px solid var(--highlight-border);
+            border-radius: 0 8px 8px 0;
+            padding: 16px 20px;
+            margin: 22px 0;
+            box-shadow: 0 2px 6px rgba(245, 158, 11, 0.08);
+        }
+
+        .highlight-title {
+            font-weight: 700;
+            color: var(--highlight-title);
+            font-size: 1.02rem;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .highlight-box p {
+            margin: 6px 0;
+            font-size: 0.95rem;
+        }
+
+        .highlight-box ul {
+            list-style-type: none;
+            padding-left: 0;
+            margin: 8px 0 0 0;
+        }
+
+        .highlight-box ul li {
+            margin-bottom: 6px;
+            font-size: 0.95rem;
+        }
+
+        .source-note {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: -16px;
+            margin-bottom: 24px;
+            text-align: right;
+        }
+
+        /* 列印樣式：跨頁時不重複顯示表頭 */
+        @media print {
+            body {
+                background-color: #ffffff;
+                padding: 0;
+            }
+
+            .container {
+                max-width: 100%;
+                box-shadow: none;
+                border-radius: 0;
+                padding: 0;
+            }
+
+            .table-responsive {
+                overflow-x: visible;
+                border-radius: 0;
+            }
+
+            table {
+                min-width: 100%;
+            }
+
+            thead {
+                display: table-row-group;
+            }
+
+            tr, .highlight-box {
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+
+            h2, h3 {
+                page-break-after: avoid;
+                break-after: avoid;
+            }
+
+            * {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+
+        /* 手機版微調 */
+        @media (max-width: 640px) {
+            body {
+                padding: 12px 8px;
+            }
+
+            .container {
+                padding: 24px 18px;
+            }
+
+            h1 {
+                font-size: 1.45rem;
+            }
+
+            h2 {
+                font-size: 1.2rem;
+                padding: 10px 14px;
+            }
+
+            h3 {
+                font-size: 1.08rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="chapter-tag">第六章 教育財政與教育經費</div>
+        <h1>第五節 教育財政制度改進發展之議題</h1>
+    </header>
+
+    <!-- ==================== 一、學校本位財務管理 ==================== -->
+    <h2>一、學校本位財務管理（School-Based Financial Management, SBFM）</h2>
+
+    <div class="table-caption">推動背景對照：台灣傳統制度弊病 vs. 歐美學校本位財務管理</div>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 18%;">比較面向</th>
+                    <th style="width: 41%;">台灣傳統制度（統收統支制）</th>
+                    <th style="width: 41%;">歐美先進國家（學校本位財務管理 SBFM）</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="col-key">制度特徵</td>
+                    <td>受一般財政系統影響甚巨，學校經費運用常受嚴格限制。</td>
+                    <td>經立法通過鬆綁經費使用規定限制，將經費運用權力下放到學校。</td>
+                </tr>
+                <tr>
+                    <td class="col-key">預算結餘規範</td>
+                    <td>
+                        <ul>
+                            <li><span class="num">①</span>年度預算賸餘須繳還公庫。</li>
+                            <li><span class="num">②</span>支用未達一定比例須受議處。</li>
+                        </ul>
+                    </td>
+                    <td>允許學校依需求彈性自主管理與使用經費，並可自籌部分財源、保留節餘款。</td>
+                </tr>
+                <tr>
+                    <td class="col-key">產生影響</td>
+                    <td>導致公立學校在年度預算結束前，進行<span class="keyword">非理性的消化預算</span>，屢遭批評。</td>
+                    <td>讓學校依其所需動用經費，增進經費使用效能、產生辦學績效與彰顯學校特色。</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="table-caption">學校本位財務管理之定義與理想實務落差</div>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 24%;">觀點 / 學者</th>
+                    <th style="width: 76%;">核心定義與主張內涵</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="col-key">廣義定義</td>
+                    <td>學校除獲得政府依其需求所分配之教育經費外，並可<span class="keyword">自籌部分財源</span>；經立法通過鬆綁經費使用規定限制後，使學校能彈性自主管理與使用經費，以產生辦學績效與彰顯其特色。</td>
+                </tr>
+                <tr>
+                    <td class="col-key">何宣甫（2004）</td>
+                    <td>將教育經費<span class="keyword">以公式算出各校需求</span>，將經費<span class="keyword">一次整批撥下</span>，並將經費運用權利下放到學校，以增進經費使用效果。</td>
+                </tr>
+                <tr>
+                    <td class="col-key">秦夢群、莊清寶（2008）</td>
+                    <td>政府依據各校的基礎條件及需求來適度分配教育經費給學校，並放寬經費使用限制，使學校得以彈性自主的方式管理經費，以期有效發揮經費使用效能，讓經費運用符合學生需求，並讓各校彰顯特色。</td>
+                </tr>
+                <tr>
+                    <td class="col-key">理想 vs. 實務現況</td>
+                    <td>
+                        <ul>
+                            <li><span class="num">▸ 理想：</span>國內外學者多希望教育經費完全由學校依需求統籌分配及運用，不再另定使用限制。</li>
+                            <li><span class="num">▸ 實務：</span>仍處於理想階段；各國在實施時仍有<span class="keyword">不同程度之監控機制</span>，以防止弊端產生。</li>
+                        </ul>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="highlight-box">
+        <div class="highlight-title">📌 補充說明（實務作法與法源）：地方教育發展基金</div>
+        <ul>
+            <li><span class="num">▸ 法源依據：</span>《教育經費編列與管理法》第十三條明定：「直轄市、縣（市）政府之各項教育經費收入及支出，應設立<span class="keyword">地方教育發展基金</span>，基金應設專帳管理。地方政府自行分擔之教育經費、一般教育補助、特定教育補助均應納入基金收入，年度終了之賸餘並<span class="keyword">滾存基金於以後年度繼續運用</span>；其收支、保管及運用辦法，由直轄市、縣（市）政府定之。」</li>
+            <li><span class="num">▸ 立法意涵（尉遲淦，2004）：</span>本質上具有<span class="keyword">專款專用</span>與<span class="keyword">跨年度使用</span>之性質，不受會計年度僵化限制。可避免中央補助款因年度結束而產生非理性消化預算之弊病，使收支更靈活化、提升效率。</li>
+            <li><span class="num">▸ 實施現況：</span>因各地方政府財政情況不一，相關作法鬆緊有別，其成效仍須日後持續觀察與追蹤。</li>
+        </ul>
+    </div>
+
+    <div class="table-caption">「學校本位財務管理效能」評鑑指標內涵（秦夢群、莊清寶，2008，結構方程模式分析）</div>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 10%;" class="text-center">編號</th>
+                    <th style="width: 24%;">核心機制</th>
+                    <th style="width: 66%;">具體效能內涵</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="text-center"><span class="num">(1)</span></td>
+                    <td class="col-key">自行決定經費運用</td>
+                    <td>更能反映各校學生的特殊需要。</td>
+                </tr>
+                <tr>
+                    <td class="text-center"><span class="num">(2)</span></td>
+                    <td class="col-key">自行決定經費運用</td>
+                    <td>對現行學校本位課程的推動更有助益。</td>
+                </tr>
+                <tr>
+                    <td class="text-center"><span class="num">(3)</span></td>
+                    <td class="col-key">增加經費運用權責</td>
+                    <td>可逐漸增進學校成員經費運用的知能。</td>
+                </tr>
+                <tr>
+                    <td class="text-center"><span class="num">(4)</span></td>
+                    <td class="col-key">增加科目間流用權力</td>
+                    <td>可增進學校應付突發狀況的能力。</td>
+                </tr>
+                <tr>
+                    <td class="text-center"><span class="num">(5)</span></td>
+                    <td class="col-key">保留年度節餘款</td>
+                    <td>可減輕年終消化預算的情形。</td>
+                </tr>
+                <tr>
+                    <td class="text-center"><span class="num">(6)</span></td>
+                    <td class="col-key">保留自籌款及節餘款</td>
+                    <td>可激勵教師投入學校自籌經費的活動。</td>
+                </tr>
+                <tr>
+                    <td class="text-center"><span class="num">(7)</span></td>
+                    <td class="col-key">經費直接撥付學校</td>
+                    <td>可以減少地方政治力的介入。</td>
+                </tr>
+                <tr>
+                    <td class="text-center"><span class="num">(8)</span></td>
+                    <td class="col-key">經費直接撥付學校</td>
+                    <td>可精簡地方政府因分配經費所需的人事費用。</td>
+                </tr>
+                <tr>
+                    <td class="text-center"><span class="num">(9)</span></td>
+                    <td class="col-key">學校經費透明化</td>
+                    <td>公開接受社會各界人士的考核，有助防止財政弊端。</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- ==================== 二、台灣教育財政制度改進之議題 ==================== -->
+    <h2>二、台灣教育財政制度改進之議題</h2>
+
+    <!-- (一) 經費來源與籌措 -->
+    <h3>(一) 經費來源與籌措</h3>
+
+    <div class="table-caption">台灣教育經費負擔失衡之現況、成因與解決之道</div>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 22%;">分析面向</th>
+                    <th style="width: 78%;">核心內容說明</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="col-key">主要負擔者與現況</td>
+                    <td>
+                        <ul>
+                            <li><span class="num">▸ 負擔主體：</span>中央、直轄市與縣（市）。</li>
+                            <li><span class="num">▸ 比例失衡：</span>進入二十一世紀後，中央負擔比率約為 15% 上下，而各縣市政府比例卻高達 40% 上下（註：原書論述指出縣市負擔沉重，並附表 6.7 供參）。</li>
+                            <li><span class="num">▸ 排擠效應：</span>使縣市其他部門業務經費（如交通、社會福利）大為縮減，造成支出比例不平衡、影響地方建設發展，導致縣市政府常向中央抗爭。</li>
+                        </ul>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-key">縣市負擔沉重之原因</td>
+                    <td>
+                        <ul>
+                            <li><span class="num">(1)</span><span class="keyword">財政收支劃分法對縣市不利之規定：</span>中央與地方縣市稅源不一、財政差距頗大，貧窮縣市往往發生寅吃卯糧的窘況。</li>
+                            <li><span class="num">(2)</span><span class="keyword">縣市必須負擔國民教育的經費：</span>《國民教育法》規定辦理國民教育所需經費由縣市負責統籌；因屬義務教育、學生眾多、花費龐大，造成巨大負擔。</li>
+                        </ul>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-key">核心癥結</td>
+                    <td>中央與縣市政府之<span class="keyword">稅收與教育支出呈現反比關係</span>：財源最貧乏的縣市，其教育負擔比例遠較中央為高。</td>
+                </tr>
+                <tr>
+                    <td class="col-key">改進與解決之道</td>
+                    <td>
+                        <ul>
+                            <li><span class="num">①</span>檢討修定《財政收支劃分法》，縮短中央與地方之財政差距。</li>
+                            <li><span class="num">②</span>積極開闢縣市自有財源。</li>
+                            <li><span class="num">③</span>強化上級政府的補助政策（成為提升國教品質之關鍵）。</li>
+                        </ul>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="table-caption">教育經費支出結構對照：經常門 vs. 資本門</div>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 18%;">比較項目</th>
+                    <th style="width: 41%;">經常門（Current Account）</th>
+                    <th style="width: 41%;">資本門（Capital Account）</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="col-key">主要支出內容</td>
+                    <td>人事費（主要為教育人員薪水）、事務費、業務費、維護費、旅運費、消耗性用品購置費等。</td>
+                    <td>
+                        <ul>
+                            <li><span class="num">①</span>充實設備費（圖書、教具、實驗器材、視聽器材之添購）。</li>
+                            <li><span class="num">②</span>興建房舍費用（購買土地、房屋建築、房屋設備等）。</li>
+                        </ul>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-key">核心功能</td>
+                    <td>用於各級各類教育組織的<span class="keyword">日常行政運作</span>與基本維持。</td>
+                    <td>牽涉軟硬體更新與投資，為教育事業<span class="keyword">創新與興革的主要原動力</span>。</td>
+                </tr>
+                <tr>
+                    <td class="col-key">台灣縣市現況</td>
+                    <td>受限於財源短缺，占絕大比例，其中又以<span class="keyword">教師薪資</span>為支出大宗。</td>
+                    <td>金額相形遜色，所占比例太低，難以添購配合新教學法、新理念的軟硬體設備，很難提升辦學績效。</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="highlight-box">
+        <div class="highlight-title">💡 著名比喻與數據解讀：「經費都買大米填飽肚子」</div>
+        <p>縣市財源枯竭不僅造成地方建設受阻，也導致國民教育品質低落。雖然縣市教育經費占總預算比例奇高，但受限於財源總額，用於國民教育的每生分攤金額相對於中央對高等教育的支出仍明顯偏低。</p>
+        <p>大部分縣市盡其全力也只能維持國民教育最基本的運作（支付教師薪資與日常開銷），根本談不上改革發展計畫——這種<span class="keyword">「經費都買大米填飽肚子」</span>的現象，使提升國民教育品質之路難如登天。</p>
+    </div>
+
+    <div class="table-caption">表 6.7 精選年份摘要：各級政府教育經費占歲出比例（%）</div>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th class="text-center">會計年度</th>
+                    <th class="text-center">總計</th>
+                    <th class="text-center">中央政府</th>
+                    <th class="text-center">新北市政府</th>
+                    <th class="text-center">台北市政府</th>
+                    <th class="text-center">桃園市政府</th>
+                    <th class="text-center">高雄市政府</th>
+                    <th class="text-center">台灣省政府</th>
+                    <th class="text-center">各縣市政府</th>
+                    <th class="text-center">各鄉鎮</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="text-center col-key">1986</td>
+                    <td class="text-center">99.62</td>
+                    <td class="text-center">21.60</td>
+                    <td class="text-center">—</td>
+                    <td class="text-center">14.50</td>
+                    <td class="text-center">—</td>
+                    <td class="text-center">5.38</td>
+                    <td class="text-center">20.31</td>
+                    <td class="text-center">37.25</td>
+                    <td class="text-center">0.58</td>
+                </tr>
+                <tr>
+                    <td class="text-center col-key">1995</td>
+                    <td class="text-center">99.67</td>
+                    <td class="text-center">26.63</td>
+                    <td class="text-center">—</td>
+                    <td class="text-center">8.56</td>
+                    <td class="text-center">—</td>
+                    <td class="text-center">4.65</td>
+                    <td class="text-center">21.70</td>
+                    <td class="text-center">37.53</td>
+                    <td class="text-center">0.60</td>
+                </tr>
+                <tr>
+                    <td class="text-center col-key">2000</td>
+                    <td class="text-center">88.13</td>
+                    <td class="text-center">33.07</td>
+                    <td class="text-center">8.42</td>
+                    <td class="text-center">12.21</td>
+                    <td class="text-center">—</td>
+                    <td class="text-center">8.69</td>
+                    <td class="text-center">—</td>
+                    <td class="text-center">25.74</td>
+                    <td class="text-center">—</td>
+                </tr>
+                <tr>
+                    <td class="text-center col-key">2010</td>
+                    <td class="text-center">87.65</td>
+                    <td class="text-center">32.16</td>
+                    <td class="text-center">8.23</td>
+                    <td class="text-center">10.63</td>
+                    <td class="text-center">—</td>
+                    <td class="text-center">8.27</td>
+                    <td class="text-center">—</td>
+                    <td class="text-center">28.36</td>
+                    <td class="text-center">—</td>
+                </tr>
+                <tr>
+                    <td class="text-center col-key">2015</td>
+                    <td class="text-center">87.57</td>
+                    <td class="text-center">30.14</td>
+                    <td class="text-center">9.81</td>
+                    <td class="text-center">10.78</td>
+                    <td class="text-center">6.15</td>
+                    <td class="text-center">8.28</td>
+                    <td class="text-center">—</td>
+                    <td class="text-center">22.41</td>
+                    <td class="text-center">—</td>
+                </tr>
+                <tr>
+                    <td class="text-center col-key">2018</td>
+                    <td class="text-center">86.55</td>
+                    <td class="text-center">31.79</td>
+                    <td class="text-center">9.14</td>
+                    <td class="text-center">9.99</td>
+                    <td class="text-center">6.24</td>
+                    <td class="text-center">7.74</td>
+                    <td class="text-center">—</td>
+                    <td class="text-center">21.65</td>
+                    <td class="text-center">—</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="source-note">資料來源：主計總處（2019）。台北市：行政院。（上表摘錄代表性年份）</div>
+
+    <div class="table-caption">表 6.8 精選年份摘要：台灣各級學校平均每生分攤經費（單位：元）</div>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th class="text-center">學年度</th>
+                    <th class="text-center">總計</th>
+                    <th class="text-center">幼稚園</th>
+                    <th class="text-center">國民小學</th>
+                    <th class="text-center">國民中學</th>
+                    <th class="text-center">高級中學</th>
+                    <th class="text-center">職業學校</th>
+                    <th class="text-center">專科學校</th>
+                    <th class="text-center">大學及獨立學院</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="text-center col-key">1981-82</td>
+                    <td class="text-center">20,395</td>
+                    <td class="text-center">8,549</td>
+                    <td class="text-center">10,075</td>
+                    <td class="text-center">15,594</td>
+                    <td class="text-center">25,085</td>
+                    <td class="text-center">29,216</td>
+                    <td class="text-center">41,041</td>
+                    <td class="text-center">79,889</td>
+                </tr>
+                <tr>
+                    <td class="text-center col-key">1990-91</td>
+                    <td class="text-center">57,002</td>
+                    <td class="text-center">34,788</td>
+                    <td class="text-center">29,979</td>
+                    <td class="text-center">42,250</td>
+                    <td class="text-center">57,642</td>
+                    <td class="text-center">66,350</td>
+                    <td class="text-center">66,050</td>
+                    <td class="text-center">188,484</td>
+                </tr>
+                <tr>
+                    <td class="text-center col-key">2000-01</td>
+                    <td class="text-center">108,432</td>
+                    <td class="text-center">61,992</td>
+                    <td class="text-center">75,759</td>
+                    <td class="text-center">117,126</td>
+                    <td class="text-center">91,995</td>
+                    <td class="text-center">109,854</td>
+                    <td class="text-center">91,499</td>
+                    <td class="text-center">169,906</td>
+                </tr>
+                <tr>
+                    <td class="text-center col-key">2010-11</td>
+                    <td class="text-center">156,042</td>
+                    <td class="text-center">121,863</td>
+                    <td class="text-center">114,929</td>
+                    <td class="text-center">129,198</td>
+                    <td class="text-center">101,022</td>
+                    <td class="text-center">108,854</td>
+                    <td class="text-center">92,674</td>
+                    <td class="text-center">170,506</td>
+                </tr>
+                <tr>
+                    <td class="text-center col-key">2017-18</td>
+                    <td class="text-center">203,828</td>
+                    <td class="text-center">—</td>
+                    <td class="text-center">123,940</td>
+                    <td class="text-center">186,344</td>
+                    <td class="text-center" colspan="2">129,367（高中職合併）</td>
+                    <td class="text-center">100,271</td>
+                    <td class="text-center">199,952</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="source-note">資料來源：教育統計指標，教育部，2019。（趨勢顯示高等教育每生分攤經費長期高於國民小學）</div>
+
+    <!-- (二) 經費補助政策 -->
+    <h3>(二) 經費補助政策</h3>
+
+    <div class="table-caption">補助制度多欄對照：台灣現行單位補助制 vs. 理想公平補助制</div>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 18%;">制度類型</th>
+                    <th style="width: 34%;">運作方式 / 核心精神</th>
+                    <th style="width: 48%;">公平性評估與台灣現況問題</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="col-key">台灣現行一般補助<br>（單位補助制）</td>
+                    <td>以<span class="keyword">學生數、班級數、或學校數</span>為參數進行補助（撇開專案性補助不談）。</td>
+                    <td>
+                        <ul>
+                            <li><span class="num">①</span><span class="keyword">未能兼顧公平性：</span>不但無法達到<span class="keyword">垂直公平</span>，連<span class="keyword">水平公平</span>都很難達到。</li>
+                            <li><span class="num">②</span><span class="keyword">未定最低標準：</span>富有縣市（如台北市）獨享優勢與資源，政府對中小學每生最低支出金額未有規定，貧困地區每生支出仍瞠乎其後。</li>
+                            <li><span class="num">③</span><span class="keyword">稽核不彰與政治干預：</span>處於渾沌漫無章法狀態；補助金刺激效果欠佳，甚至因地方政治運作被擱置不發，暗中滾入下年度預備費。</li>
+                        </ul>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-key">保證價值補助制</td>
+                    <td>維持並補助各學區至一<span class="keyword">既定水準</span>（保障基本教育品質底線）。</td>
+                    <td>台灣現行貧困地區每生支出仍遠低於富有地區，未能符合此制度精神。</td>
+                </tr>
+                <tr>
+                    <td class="col-key">學區權力均等制</td>
+                    <td><span class="keyword">富者繳納盈餘，貧者接受補助</span>，大家一視同仁。</td>
+                    <td>屬於更高層次的教育財政公平理想，台灣目前尚談不上此理想。</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="table-caption">今後教育經費補助政策之改進步驟</div>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 14%;" class="text-center">步驟順序</th>
+                    <th style="width: 28%;">執行重點</th>
+                    <th style="width: 58%;">說明與目標</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="text-center"><span class="num">步驟 1</span></td>
+                    <td class="col-key">確立補助目標</td>
+                    <td>釐清教育公平與政策優先方向，避免漫無章法。</td>
+                </tr>
+                <tr>
+                    <td class="text-center"><span class="num">步驟 2</span></td>
+                    <td class="col-key">訂定相關補助公式</td>
+                    <td>依據各縣市貧富差距與實際需求設計科學化公式並確實執行。</td>
+                </tr>
+                <tr>
+                    <td class="text-center"><span class="num">步驟 3</span></td>
+                    <td class="col-key">嚴格控制資金運用</td>
+                    <td>健全稽核制度，防止資金被擱置挪用，確保發揮補助效益。（雖難以保證絕對公平，但健全補助方式助益甚大）</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- (三) 預算編製方面 -->
+    <h3>(三) 預算編製方面</h3>
+
+    <div class="table-caption">教育預算制度良窳對照：好的預算制度 vs. 不健全的預算編定</div>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 18%;">比較面向</th>
+                    <th style="width: 41%;">好的預算制度</th>
+                    <th style="width: 41%;">不健全的預算編定</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="col-key">角色與功能</td>
+                    <td>作為教育財政募款與放款之主要依據，亦是推動與改革業務的基礎；衡量收支後分配來年執行項目金額。</td>
+                    <td>缺乏通盤檢討，僅將舊預算進行簡單增刪或剪貼修改。</td>
+                </tr>
+                <tr>
+                    <td class="col-key">對改革之影響</td>
+                    <td>可即時納入所需的改革計畫，並擬定執行之優先程序，以配合國家教育發展。</td>
+                    <td>無法去除以往<span class="keyword">疊床架屋的浪費</span>，也不能適度引進新方案以因應時代潮流。</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="table-caption">現代績效預算制度比較：零基預算（ZBB） vs. 教育資源管理系統（ERMS）</div>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 18%;">比較項目</th>
+                    <th style="width: 41%;">零基預算（Zero-Based Budget, ZBB）</th>
+                    <th style="width: 41%;">教育資源管理系統（ERMS）</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="col-key">概念起源</td>
+                    <td>揚棄傳統將往年預算加加減減修改的作法，主張每年從零開始重新建構預算。</td>
+                    <td>源自企管界之 <span class="keyword">PPBS</span>（Planning Programming Budgeting System），將工商界編定預算方法應用於教育。</td>
+                </tr>
+                <tr>
+                    <td class="col-key">核心精神</td>
+                    <td>要求編製者每年重新檢視自我需求，並視財源多寡設定計畫優先順序。</td>
+                    <td>在有限資源下，依既定目標事先計畫、選擇最佳方案、編列預算並事後評鑑；精神與 ZBB 一脈相通。</td>
+                </tr>
+                <tr>
+                    <td class="col-key">主要優點與特色</td>
+                    <td>
+                        <ul>
+                            <li><span class="num">①</span>通盤考量現有需求，使新改革計畫得以融入。</li>
+                            <li><span class="num">②</span>同時檢討舊有項目之存廢，達到更高預算執行績效。</li>
+                        </ul>
+                    </td>
+                    <td>促進預算編製者的<span class="keyword">全盤審思工作</span>，而非僅將舊預算剪貼修改交差了事，能符合社會潮流並達最高績效。</td>
+                </tr>
+                <tr>
+                    <td class="col-key">成功關鍵</td>
+                    <td>端賴事前教育計畫的完備與分析工作的周延程度。</td>
+                    <td>方案選擇前必須進行嚴謹的成本考量、成果目標配合及事前分析研究。</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="table-caption">教育資源管理系統（ERMS）之基本主張與四步驟</div>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 50%;">基本主張（保留原書編號）</th>
+                    <th style="width: 50%;">執行四步驟</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>
+                        <ul>
+                            <li><span class="num">1.</span>教育機構所獲得之資源，均無法滿足其所有需求。</li>
+                            <li><span class="num">2.</span>教育機構之存在目的，乃在產生實質的進步結果（如學生成績分數提高、學習興趣增強等）。</li>
+                            <li><span class="num">3.</span>教育機構所設定之個別目標，理論上雖可由不同方案執行達成，但其中存有<span class="keyword">最具功效者</span>。</li>
+                            <li><span class="num">4.</span>對於方案之選擇，或基於成本考慮，或基於成果與目標之配合；但不管如何均需做<span class="keyword">事前分析</span>之工作。</li>
+                        </ul>
+                    </td>
+                    <td>
+                        <ul>
+                            <li><span class="num">① 擬定計畫（Planning）：</span>依既定目標事先計畫，列定優先順序。</li>
+                            <li><span class="num">② 選擇方案（Programming）：</span>針對多種執行方案進行研究分析，以不同效標測試，選出最佳方案以落實計畫（方案化）。</li>
+                            <li><span class="num">③ 編定預算（Budgeting）：</span>依財源多寡，將各計畫（執行方案）之財政需求列出。</li>
+                            <li><span class="num">④ 事後評鑑（Evaluation）：</span>對通過之預算執行成效加以評鑑，檢視方案成果是否達到既定目標。</li>
+                        </ul>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="table-caption">台灣現行教育預算編製之法制原則（依《預算法》及上級要點辦理）</div>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 24%;">重要理念 / 規定項目</th>
+                    <th style="width: 76%;">具體內容與分類規範</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="col-key">預算三階段名詞對照</td>
+                    <td>
+                        <ul>
+                            <li><span class="num">① 概算：</span>各主管機關依其施政計畫初步估計之收支。</li>
+                            <li><span class="num">② 預算案：</span>未經立法程序通過之預算。</li>
+                            <li><span class="num">③ 法定預算：</span>經立法程序通過而公布者。</li>
+                        </ul>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-key">編製週期與收支性質</td>
+                    <td>每一會計年度辦理一次，所有歲入與歲出均應編列入預算；並按收支性質分為<span class="keyword">經常門</span>與<span class="keyword">資本門</span>。</td>
+                </tr>
+                <tr>
+                    <td class="col-key">單位預算科目編製</td>
+                    <td>
+                        <ul>
+                            <li><span class="num">▸ 歲入：</span>應按<span class="keyword">來源別</span>科目編製。</li>
+                            <li><span class="num">▸ 歲出：</span>應按<span class="keyword">政事別、計畫或業務別、用途別</span>科目編製。</li>
+                        </ul>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-key">公務成本計算</td>
+                    <td>各項計畫除工作量無法計算者外，應分別選定工作衡量單位，計算公務成本編列。</td>
+                </tr>
+                <tr>
+                    <td class="col-key">分配預算</td>
+                    <td>各機關應按法定預算及中央主計機關規定編造歲入、歲出分配預算，並依實施計畫按月或按期分配，均於預算實施前為之。</td>
+                </tr>
+                <tr>
+                    <td class="col-key">預算之五種層級分類</td>
+                    <td>
+                        <ul>
+                            <li><span class="num">①</span>總預算</li>
+                            <li><span class="num">②</span>單位預算</li>
+                            <li><span class="num">③</span>單位預算之分預算</li>
+                            <li><span class="num">④</span>附屬單位預算</li>
+                            <li><span class="num">⑤</span>附屬單位預算之分預算</li>
+                        </ul>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="highlight-box">
+        <div class="highlight-title">📌 補充說明與未來展望：台灣教育預算之改進方向</div>
+        <p>綜觀以往台灣教育預算編製，鮮少具備 ZBB 或 ERMS 的精神，大半只是將去年的數字做簡單增刪，不僅造成疊床架屋，也缺乏前瞻規劃。</p>
+        <p>未來若要使教育資源被充分運用，唯有<span class="keyword">事前考慮需求</span>並<span class="keyword">通盤檢討各業務與科目之調整</span>。雖然 ZBB 與 ERMS 無法在短期內完全實行，但仍應酌量採行，使預算編製與教育計畫緊密結合——這在未來推行與實施<span class="keyword">學校本位財務管理（SBFM）</span>制度時，將更形重要。</p>
+    </div>
+
+</div>
+
+</body>
+</html>
