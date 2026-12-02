@@ -1,8 +1,8 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import TaipeiMap from './TaipeiMap';
 import {
-  LineChart, BarChart, Bar, ComposedChart, Line, XAxis, YAxis, CartesianGrid,
-  Tooltip, Legend, ResponsiveContainer, Cell
+  LineChart, Bar, ComposedChart, Line, XAxis, YAxis, CartesianGrid,
+  Tooltip, Legend, ResponsiveContainer
 } from 'recharts';
 import { toPng } from 'html-to-image';
 import * as XLSX from 'xlsx';
@@ -172,11 +172,6 @@ const CUSTOM_OVERVIEW_SUB_OPTIONS = [
 
 const YEARS_LIST = ['112學年度', '113學年度', '114學年度'];
 const RAW_YEARS = ['112', '113', '114'];
-const YEAR_BAR_COLORS = {
-  '112學年度': '#6366f1',
-  '113學年度': '#10b981',
-  '114學年度': '#f59e0b'
-};
 
 const EXTENDED_COLORS = [
   '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899',
@@ -199,22 +194,7 @@ const safeNum = (val) => {
   return isNaN(n) ? null : n;
 };
 
-/**
- * 智慧計算動態 Y 軸上下限：在當前資料範圍上下各留 1/10 (10%) 緩衝空間
- * 若最大值與最小值相同，自動給予基礎間距，並確保不超出合理物理邊界（如 0 人、5 分、100%）
- */
-const createPaddedDomain = ({ minLimit = 0, maxLimit = Infinity, decimals = 2, flatFallback = 0.1 } = {}) => [
-  (dataMin) => {
-    if (!Number.isFinite(dataMin)) return minLimit;
-    return dataMin;
-  },
-  (dataMax) => {
-    if (!Number.isFinite(dataMax)) return maxLimit === Infinity ? 100 : maxLimit;
-    return dataMax;
-  }
-];
-
-// 直接針對已知數值陣列計算上下各留 1/10 空間的 [min, max]
+// 直接針對已知數值陣列計算上下各留 1/10 空間的動態 [min, max]
 const calcDynamicDomainFromValues = (values, { minLimit = 0, maxLimit = Infinity, decimals = 2, flatFallback = 0.1 } = {}) => {
   const valid = values.filter(v => typeof v === 'number' && Number.isFinite(v));
   if (valid.length === 0) {
@@ -462,13 +442,13 @@ export default function MapD() {
     return calcDynamicDomainFromValues(vals, { minLimit: 0, maxLimit: 5, decimals: 2, flatFallback: 0.05 });
   }, [districtOverviewStats]);
 
-  // 上半部 Tab 2：單題下拉選單柱狀圖資料
+  // 上半部 Tab 2：單題下拉選單曲線圖資料
   const currentQuestionMeta = useMemo(
     () => NONPROFIT_QUESTIONS.find(q => q.id === selectedQuestionId) || NONPROFIT_QUESTIONS[0],
     [selectedQuestionId]
   );
 
-  const singleQuestionBarData = useMemo(() => {
+  const singleQuestionTrendData = useMemo(() => {
     const targetYears = HIDE_IN_114_IDS.includes(selectedQuestionId)
       ? ['112', '113']
       : ['112', '113', '114'];
@@ -496,6 +476,11 @@ export default function MapD() {
       }
     });
   }, [selectedDistrict, selectedQuestionId, selectedTargetSchool, calcDistrictYearSummary, allRecords, currentQuestionMeta]);
+
+  const singleQuestionDomain = useMemo(() => {
+    const vals = singleQuestionTrendData.map(d => d.滿意度得分);
+    return calcDynamicDomainFromValues(vals, { minLimit: 0, maxLimit: 5, decimals: 2, flatFallback: 0.05 });
+  }, [singleQuestionTrendData]);
 
   const currentTargetDisplayName = selectedTargetSchool === 'ALL'
     ? `${selectedDistrict.name} (全區平均)`
@@ -825,7 +810,7 @@ export default function MapD() {
             </div>
           </div>
 
-          {/* 分頁 A：Q1 ~ Q20 下拉選單單題柱狀圖（支援切換全區平均 vs 個別園所） */}
+          {/* 分頁 A：Q1 ~ Q20 下拉選單單題曲線圖（支援切換全區平均 vs 個別園所） */}
           {activeTab === 'questions' && (
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-3">
@@ -874,7 +859,7 @@ export default function MapD() {
 
                 <div className="flex justify-end gap-2">
                   <button
-                    onClick={() => exportToExcel(singleQuestionBarData, `${currentTargetDisplayName}_${currentQuestionMeta.short}`)}
+                    onClick={() => exportToExcel(singleQuestionTrendData, `${currentTargetDisplayName}_${currentQuestionMeta.short}`)}
                     className="text-xs bg-green-500 text-white px-3 py-1.5 rounded-lg shadow hover:bg-green-600 font-bold"
                   >
                     輸出 Excel
@@ -906,7 +891,7 @@ export default function MapD() {
                 )}
               </div>
 
-              {/* 單題歷年柱狀圖 + 表格 */}
+              {/* 單題歷年曲線圖 + 表格 */}
               <div className="bg-slate-50 p-4 md:p-5 rounded-2xl border border-slate-200">
                 <div ref={questionChartRef} className="bg-white p-3 md:p-5 rounded-xl">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
@@ -924,18 +909,16 @@ export default function MapD() {
                   </div>
 
                   <div className="h-64">
-                    {singleQuestionBarData.some(d => d.滿意度得分 !== null) ? (
+                    {singleQuestionTrendData.some(d => d.滿意度得分 !== null) ? (
                       <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={singleQuestionBarData} barSize={56} margin={{ top: 15, right: 20, bottom: 5, left: 0 }}>
+                        <LineChart data={singleQuestionTrendData} margin={{ top: 15, right: 25, bottom: 5, left: 5 }}>
                           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                           <XAxis dataKey="year" tickLine={false} tick={{ fill: '#334155', fontSize: 13, fontWeight: 'bold' }} />
                           <YAxis
-                            domain={calcDynamicDomainFromValues(
-                              singleQuestionBarData.map(d => d.滿意度得分),
-                              { minLimit: 0, maxLimit: 5, decimals: 2, flatFallback: 0.05 }
-                            )}
+                            domain={singleQuestionDomain}
                             tickLine={false}
                             tick={{ fill: '#64748b', fontSize: 12 }}
+                            tickFormatter={(v) => typeof v === 'number' && !Number.isInteger(v) ? Number(v.toFixed(2)) : v}
                           />
                           <Tooltip
                             formatter={(val) => [
@@ -943,12 +926,19 @@ export default function MapD() {
                               selectedTargetSchool === 'ALL' ? '區域平均滿意度' : '園所該題得分'
                             ]}
                           />
-                          <Bar isAnimationActive={false} dataKey="滿意度得分" name="滿意度得分 (0-5分)" radius={[6, 6, 0, 0]}>
-                            {singleQuestionBarData.map((entry, idx) => (
-                              <Cell key={`cell-${idx}`} fill={YEAR_BAR_COLORS[entry.year] || '#10b981'} />
-                            ))}
-                          </Bar>
-                        </BarChart>
+                          <Legend />
+                          <Line
+                            isAnimationActive={false}
+                            type="monotone"
+                            dataKey="滿意度得分"
+                            name={selectedTargetSchool === 'ALL' ? '區域平均滿意度 (0-5分)' : '園所該題得分 (0-5分)'}
+                            stroke="#10b981"
+                            strokeWidth={3}
+                            connectNulls
+                            dot={(props) => renderShapeDot({ ...props, stroke: '#10b981' }, 'circle', 1)}
+                            activeDot={{ r: 6 }}
+                          />
+                        </LineChart>
                       </ResponsiveContainer>
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-slate-400 font-medium">
@@ -969,7 +959,7 @@ export default function MapD() {
                           </tr>
                         </thead>
                         <tbody>
-                          {singleQuestionBarData.map(row => (
+                          {singleQuestionTrendData.map(row => (
                             <tr key={row.year} className="border-b last:border-b-0 hover:bg-slate-50">
                               <td className="px-4 py-3 font-bold text-left border-r border-slate-100 text-slate-800">{row.year}</td>
                               <td className="px-4 py-3 border-r border-slate-100">{row.機構數} 間</td>
@@ -991,7 +981,7 @@ export default function MapD() {
                           </tr>
                         </thead>
                         <tbody>
-                          {singleQuestionBarData.map(row => (
+                          {singleQuestionTrendData.map(row => (
                             <tr key={row.year} className="border-b last:border-b-0 hover:bg-slate-50">
                               <td className="px-4 py-3 font-bold text-left border-r border-slate-100 text-slate-800">{row.year}</td>
                               <td className="px-4 py-3 border-r border-slate-100">
@@ -1014,7 +1004,7 @@ export default function MapD() {
             </div>
           )}
 
-          {/* 分頁 B：區域招生與整體總分概況（全改為曲線圖 + 上下限各留 1/10 動態區間） */}
+          {/* 分頁 B：區域招生與整體總分概況（曲線圖 + 上下限各留 1/10 動態區間） */}
           {activeTab === 'overview' && (
             <div className="flex flex-col gap-5">
               {/* 圖表 1：行政區核定與實際招生規模 (曲線圖) */}
