@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>臺北市幼兒教育資源與人口供需整合儀表板</title>
+  
+  <!-- 引入 Google 字體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Poppins:wght@700;900&display=swap" rel="stylesheet">
+
+  <style>
+    /* ================= 變數與全域設定 ================= */
+    :root {
+      --primary-color: #F1C922; /* 活力黃 */
+      --accent-color: #EB5C3E;  /* 暖橘紅 */
+      --bg-color: #F7F3EC;      /* 暖白背景 */
+      --text-main: #08090B;     /* 深邃黑 */
+      --text-muted: #555555;
+      --card-bg: #FFFFFF;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3 {
+      font-family: 'Poppins', 'Noto Sans TC', sans-serif;
+      font-weight: 900;
+    }
+
+    /* ================= 動畫定義 ================= */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(40px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulseGlow {
+      0% { box-shadow: 0 0 0 0 rgba(235, 92, 62, 0.7); }
+      70% { box-shadow: 0 0 0 15px rgba(235, 92, 62, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(235, 92, 62, 0); }
+    }
+
+    /* 漸進顯示用的 class */
+    .animate-up {
+      opacity: 0;
+      animation: fadeInUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    }
+    .delay-1 { animation-delay: 0.2s; }
+    .delay-2 { animation-delay: 0.4s; }
+    .delay-3 { animation-delay: 0.6s; }
+
+    /* ================= Hero 區塊 ================= */
+    .hero {
+      position: relative;
+      background: var(--primary-color);
+      padding: 100px 20px;
+      text-align: center;
+      overflow: hidden;
+      min-height: 450px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 10;
+      max-width: 800px;
+      margin: 0 auto;
+      pointer-events: none; /* 讓滑鼠事件能穿透到背景觸發圈圈 */
+    }
+
+    .hero h1 {
+      font-size: 3rem;
+      margin-bottom: 20px;
+      letter-spacing: 2px;
+      color: var(--text-main);
+    }
+
+    .hero p {
+      font-size: 1.2rem;
+      font-weight: 500;
+      margin-bottom: 30px;
+    }
+
+    /* 互動圈圈樣式 */
+    .hero-circle {
+      position: absolute;
+      border-radius: 50%;
+      top: 0; 
+      left: 0;
+      pointer-events: none; 
+      will-change: transform;
+    }
+    .hero-circle.orange {
+      background: var(--accent-color);
+      opacity: 0.85;
+    }
+    .hero-circle.white {
+      background: #FFFFFF;
+      opacity: 0.9;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    }
+    .hero-circle.ring {
+      background: transparent;
+      border: 15px solid var(--primary-color);
+      opacity: 0.7;
+    }
+
+    /* ================= 內容區塊共用 ================= */
+    .section-container {
+      max-width: 1100px;
+      margin: 80px auto;
+      padding: 0 20px;
+    }
+
+    .section-title {
+      text-align: center;
+      font-size: 2.2rem;
+      margin-bottom: 10px;
+      color: var(--accent-color);
+    }
+
+    .section-subtitle {
+      text-align: center;
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      margin-bottom: 40px;
+    }
+
+    /* ================= 卡片網格 (Grid) ================= */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 40px;
+    }
+
+    .card-wrapper {
+      position: relative;
+      height: 100%;
+    }
+
+    .card-bg {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: var(--primary-color);
+      transform: rotate(3deg);
+      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      z-index: 0;
+    }
+
+    /* 讓偶數卡片的底色不同且反向傾斜 */
+    .card-wrapper:nth-child(even) .card-bg {
+      background: var(--accent-color);
+      transform: rotate(-3deg);
+    }
+
+    /* 滑鼠滑過時增加傾斜度 */
+    .card-wrapper:hover .card-bg {
+      transform: rotate(7deg);
+    }
+    .card-wrapper:nth-child(even):hover .card-bg {
+      transform: rotate(-7deg);
+    }
+
+    .card {
+      position: relative;
+      z-index: 1;
+      background: var(--card-bg);
+      border-radius: 0; /* 直角長方形 */
+      border: 2px solid var(--text-main);
+      padding: 30px;
+      height: 100%;
+      box-shadow: none;
+      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-wrapper:hover .card {
+      transform: translateY(-8px);
+    }
+
+    .card h3 {
+      font-size: 1.4rem;
+      margin-bottom: 15px;
+      color: var(--text-main);
+    }
+
+    .card p {
+      color: var(--text-muted);
+    }
+
+    /* ================= 操作指南區 (新排版) ================= */
+    .guide-section {
+      background-color: #FFFFFF; /* 改為白色背景 */
+      color: var(--text-main);
+      padding: 80px 20px;
+      margin-top: 60px;
+    }
+    
+    .guide-section .section-title {
+      color: var(--primary-color);
+    }
+    
+    .guide-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 40px;
+      margin-top: 50px;
+    }
+
+    .guide-step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: var(--bg-color); /* 淺色背景區分區塊 */
+      padding: 30px;
+      border-radius: 20px;
+      transition: transform 0.3s, box-shadow 0.3s;
+      gap: 30px;
+      border: 1px solid rgba(0,0,0,0.05);
+    }
+
+    .guide-step:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 15px 30px rgba(0,0,0,0.08);
+    }
+
+    /* 電腦版時左文右圖並排 */
+    @media (min-width: 768px) {
+      .guide-step {
+        flex-direction: row;
+        justify-content: space-between;
+      }
+      .step-left {
+        width: 40%;
+        display: flex;
+        align-items: flex-start;
+      }
+      .step-right {
+        width: 55%;
+      }
+    }
+
+    .step-left {
+      display: flex;
+      align-items: flex-start;
+      width: 100%;
+    }
+
+    .step-right {
+      width: 100%;
+    }
+
+    .step-num {
+      background: var(--accent-color);
+      color: white;
+      width: 45px;
+      height: 45px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      font-size: 1.3rem;
+      font-weight: 900;
+      margin-right: 20px;
+      flex-shrink: 0;
+      animation: pulseGlow 2s infinite;
+    }
+
+    .step-content {
+      width: 100%;
+    }
+
+    .step-content h3 {
+      font-size: 1.5rem;
+      margin-bottom: 10px;
+      color: var(--text-main);
+    }
+
+    .step-content p {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      margin-bottom: 15px;
+    }
+
+    .step-img {
+      width: 100%;
+      height: auto;
+      border-radius: 16px; /* 圖片圓角 */
+      display: block;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+      object-fit: cover;
+    }
+
+    /* ================= Footer ================= */
+    footer {
+      background-color: #000;
+      color: #999;
+      text-align: center;
+      padding: 50px 20px;
+      font-size: 0.9rem;
+    }
+    footer strong {
+      color: var(--primary-color);
+    }
+    .footer-content {
+      max-width: 800px;
+      margin: 0 auto;
+      line-height: 2;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= Hero 區塊 ================= -->
+  <header class="hero" id="hero-section">
+    <div class="hero-content animate-up">
+      <h1>看見臺北幼教新貌</h1>
+      <h2>幼兒教育資源與人口供需整合儀表板</h2>
+      <p style="margin-top:20px;">
+        少子化趨勢下，我們的幼教資源配置足夠嗎？家長們真正在意的是什麼？<br>
+        本儀表板整合了巨量數據，將原先分散的幼兒人口、教保資源、實際使用率及家長回饋，轉化為一目瞭然的互動圖表。
+      </p>
+    </div>
+  </header>
+
+  <!-- ================= 重點一：公共化幼教供需量能 ================= -->
+  <section class="section-container">
+    <h2 class="section-title animate-up delay-1">看見真實資源</h2>
+    <p class="section-subtitle animate-up delay-1">這裡不僅計算學校有幾間，更帶您看見資源與人口的真實適配情形。</p>
+    
+    <div class="grid">
+      <div class="card-wrapper animate-up delay-1">
+        <div class="card-bg"></div>
+        <div class="card">
+          <h3>供給與實際使用</h3>
+          <p>掌握各區「核定招收人數」與「實際在園人數」，一眼看懂真實的招生率與資源使用程度。</p>
+        </div>
+      </div>
+      <div class="card-wrapper animate-up delay-2">
+        <div class="card-bg"></div>
+        <div class="card">
+          <h3>機構與公共化版圖</h3>
+          <p>盤點公立、非營利、準公共、職場互助教保中心與私立等五大類型機構分布，追蹤公共化機構占比的跨學年度變化。</p>
+        </div>
+      </div>
+      <div class="card-wrapper animate-up delay-3">
+        <div class="card-bg"></div>
+        <div class="card">
+          <h3>人口趨勢對照</h3>
+          <p>追蹤各區 0-5 歲學齡前設籍人口增減，精準對照潛在的教保需求規模。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 重點二：教保服務品質與需求 ================= -->
+  <section class="section-container">
+    <h2 class="section-title animate-up delay-1">聽見家長心聲</h2>
+    <p class="section-subtitle animate-up delay-1">走進家長的心聲，了解冷硬數據背後的真實就讀感受。我們透過回溯型調查，呈現家長的需求與期待。</p>
+    
+    <div class="grid">
+      <div class="card-wrapper animate-up delay-1">
+        <div class="card-bg"></div>
+        <div class="card">
+          <h3>四大構面深度解析</h3>
+          <p>涵蓋「教保基礎條件」、「教保作為」、「延長收托安置」及「其他」等四大品質構面，提供整體性的滿意度評估。</p>
+        </div>
+      </div>
+      <div class="card-wrapper animate-up delay-2">
+        <div class="card-bg"></div>
+        <div class="card">
+          <h3>家長最在意什麼？</h3>
+          <p>從「接送方便」、「活動空間」到「幼兒對學校好感度」，揭曉家長選擇幼兒園時優先考量的 13 項真實指標。</p>
+        </div>
+      </div>
+      <div class="card-wrapper animate-up delay-3">
+        <div class="card-bg"></div>
+        <div class="card">
+          <h3>需求與滿意的距離</h3>
+          <p>運用「品質落差值 (Gap)」，逐題檢視 17 項教保服務內容，洞察家長期待與實際就讀感受間的相對差異。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 操作指南區 ================= -->
+  <section class="guide-section">
+    <div class="section-container" style="margin: 0 auto;">
+      <h2 class="section-title animate-up delay-1">儀表板探索指南</h2>
+      <p class="section-subtitle animate-up delay-1" style="color: var(--text-muted);">讓數據為你說話，輕鬆上手的互動式操作流程</p>
+
+      <div class="guide-layout">
+        <!-- 步驟 1 -->
+        <div class="guide-step animate-up delay-1">
+          <div class="step-left">
+            <div class="step-num">1</div>
+            <div class="step-content">
+              <h3>選區域</h3>
+              <p>點擊左側互動地圖，自由切換臺北市全區、12 個行政區，甚至下探至次分區概況。</p>
+            </div>
+          </div>
+          <div class="step-right">
+            <img src="https://i.postimg.cc/7PXQvGMS/wan-shang10-46-2026-11-16de-ying-xiang.png" class="step-img" alt="選區域示意圖">
+          </div>
+        </div>
+
+        <!-- 步驟 2 -->
+        <div class="guide-step animate-up delay-2">
+          <div class="step-left">
+            <div class="step-num">2</div>
+            <div class="step-content">
+              <h3>看趨勢</h3>
+              <p>綜觀不同學年度之資料，追蹤單一指標的動態發展方向。</p>
+            </div>
+          </div>
+          <div class="step-right">
+            <img src="https://i.postimg.cc/BZNwWLcH/wan-shang10-49-2026-11-16de-ying-xiang.png" class="step-img" alt="看趨勢示意圖">
+          </div>
+        </div>
+        
+        <!-- 步驟 3 -->
+        <div class="guide-step animate-up delay-3">
+          <div class="step-left">
+            <div class="step-num">3</div>
+            <div class="step-content">
+              <h3>比差異</h3>
+              <p>運用「自訂圖表」功能，將不同行政區或不同機構類型並排比較，找出區域間的獨特亮點。</p>
+            </div>
+          </div>
+          <div class="step-right">
+            <img src="https://i.postimg.cc/WpSfRF6M/wan-shang10-49-2026-11-16de-ying-xiang.png" class="step-img" alt="比差異示意圖">
+          </div>
+        </div>
+
+        <!-- 步驟 4 -->
+        <div class="guide-step animate-up delay-3">
+          <div class="step-left">
+            <div class="step-num">4</div>
+            <div class="step-content">
+              <h3>帶走數據</h3>
+              <p>一鍵匯出 Excel 報表或 PNG 圖表，讓政策研析與學術討論更便利。</p>
+            </div>
+          </div>
+          <div class="step-right">
+            <img src="https://i.postimg.cc/1XWWD25k/wan-shang10-49-2026-11-16de-ying-xiang-(1).png" class="step-img" alt="匯出數據示意圖">
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Footer ================= -->
+  <footer>
+    <div class="footer-content">
+      <p><strong>計畫名稱：</strong>臺北市五歲幼兒公共化免費教育政策規劃之縱貫性研究<br>子計畫二：臺北市公共化幼教政策效益之縱貫性追蹤分析</p>
+      <p style="margin: 15px 0;"><strong>委託單位：</strong>臺北市政府教育局 ｜ <strong>承辦單位：</strong>臺北市立大安幼兒園</p>
+      <p><strong>研究團隊：</strong>計畫主持人：張循鋰 ｜ 協同主持人：洪福財、周愚文、陳榮政、張紹盈 ｜ <span style="font-weight: bold; color: inherit;">研究助理：</span>葉恩宇</p>
+    </div>
+  </footer>
+
+  <!-- ================= 互動圈圈 JS 動畫邏輯 ================= -->
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const hero = document.getElementById('hero-section');
+      const numCircles = 7; // 減少圈圈數量
+      const circles = [];
+
+      // 取得 Hero 區塊的寬高
+      let heroWidth = hero.offsetWidth;
+      let heroHeight = hero.offsetHeight;
+
+      // 監聽視窗大小改變
+      window.addEventListener('resize', () => {
+        heroWidth = hero.offsetWidth;
+        heroHeight = hero.offsetHeight;
+      });
+
+      // 產生圈圈元素
+      for (let i = 0; i < numCircles; i++) {
+        let el = document.createElement('div');
+        let typeRand = Math.random();
+        let typeClass = 'orange';
+        
+        // 樣式分配：加入中空圓環球
+        if (typeRand > 0.6) {
+          typeClass = 'ring';
+        } else if (typeRand > 0.3) {
+          typeClass = 'white';
+        }
+
+        let size = Math.random() * 200 + 150; // 尺寸變巨大 (150px 到 350px 之間)
+        
+        el.className = `hero-circle ${typeClass}`;
+        el.style.width = size + 'px';
+        el.style.height = size + 'px';
+        hero.appendChild(el);
+
+        circles.push({
+          el: el,
+          x: Math.random() * heroWidth,
+          y: Math.random() * heroHeight,
+          baseY: Math.random() * heroHeight,
+          // 設定隨機左右速度，速度變慢
+          vx: (Math.random() * 0.4 + 0.1) * (Math.random() > 0.5 ? 1 : -1),
+          radius: size / 2,
+          repelX: 0,
+          repelY: 0
+        });
+      }
+
+      // 滑鼠座標追蹤
+      let mouseX = -1000;
+      let mouseY = -1000;
+
+      hero.addEventListener('mousemove', (e) => {
+        const rect = hero.getBoundingClientRect();
+        mouseX = e.clientX - rect.left;
+        mouseY = e.clientY - rect.top;
+      });
+
+      hero.addEventListener('mouseleave', () => {
+        mouseX = -1000;
+        mouseY = -1000;
+      });
+
+      // 動畫迴圈
+      function animate() {
+        circles.forEach(c => {
+          // 1. 基礎移動 (水平)
+          c.x += c.vx;
+
+          // 2. 超出邊界循環處理 (加上一點緩衝距離，確保滑順消失)
+          if (c.x > heroWidth + 200) c.x = -200;
+          if (c.x < -200) c.x = heroWidth + 200;
+
+          // 3. 計算與滑鼠的距離 (產生斥力)
+          let dx = c.x - mouseX;
+          let dy = c.y - mouseY;
+          let dist = Math.sqrt(dx * dx + dy * dy);
+          
+          let repelForce = 0;
+          const repelRadius = 250; // 滑鼠影響半徑擴大
+
+          if (dist < repelRadius) {
+            // 距離越近，推力越強
+            repelForce = (repelRadius - dist) / repelRadius;
+            // 給予 X, Y 方向的推力偏移量
+            c.repelX += (dx / dist) * repelForce * 12;
+            c.repelY += (dy / dist) * repelForce * 12;
+          }
+          
+          // 4. 彈性回歸 (讓球慢慢回到原本的 Y 軸高度與解除偏移)
+          c.repelX *= 0.92; // 摩擦力減速
+          c.repelY *= 0.92;
+          
+          // 讓 Y 軸微微緩慢回到 baseY 基準線
+          c.y += (c.baseY - c.y) * 0.02 + c.repelY;
+
+          // 5. 更新 DOM 的 Transform
+          c.el.style.transform = `translate(${c.x + c.repelX}px, ${c.y}px)`;
+        });
+
+        requestAnimationFrame(animate);
+      }
+
+      // 啟動動畫
+      animate();
+
+      // 滾動漸進顯示動畫監聽 (處理 class: animate-up)
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.style.animationPlayState = 'running';
+          }
+        });
+      });
+      document.querySelectorAll('.animate-up').forEach(el => {
+        observer.observe(el);
+      });
+    });
+  </script>
+</body>
+</html>
