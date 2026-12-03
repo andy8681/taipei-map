@@ -586,6 +586,8 @@ export default function MapD() {
   // 儀表板共用右側分頁：'questions' | 'all20' | 'overview'
   const [activeTab, setActiveTab] = useState('questions');
   const [selectedQuestionId, setSelectedQuestionId] = useState('Q1');
+  // 20題全覽篩選狀態：是否僅顯示較前一學年度下降的題項
+  const [showOnlyDeclined, setShowOnlyDeclined] = useState(false);
 
   // 自訂圖表狀態
   const [customSelectedYears, setCustomSelectedYears] = useState(['112學年度', '113學年度', '114學年度']);
@@ -1328,6 +1330,17 @@ export default function MapD() {
       };
     });
   }, [activeSingleSchoolName, effectiveDistrict, calcTargetYearSummary]);
+
+  // 統計下降題數並根據篩選狀態過濾 20 題資料
+  const declinedQuestionCount = useMemo(
+    () => all20ComparisonData.filter(q => q.diff113_114 !== null && q.diff113_114 < 0).length,
+    [all20ComparisonData]
+  );
+
+  const displayedAll20Data = useMemo(() => {
+    if (!showOnlyDeclined) return all20ComparisonData;
+    return all20ComparisonData.filter(q => q.diff113_114 !== null && q.diff113_114 < 0);
+  }, [all20ComparisonData, showOnlyDeclined]);
 
   // ==================== 自訂圖表比較邏輯 ====================
   const toggleCustomYear = (yr) => {
@@ -2440,47 +2453,88 @@ export default function MapD() {
               </div>
             )}
 
-            {/* 分頁 B：20題全覽與歷年消長（不列112年、113年下方不列紅綠消長文字，僅114年標註較113年消長） */}
+            {/* 分頁 B：20題全覽與歷年消長（支援篩選僅顯示較前一學年度下降題項） */}
             {activeTab === 'all20' && (
               <div className="flex flex-col gap-4">
-                <div className="flex justify-end gap-2">
-                  <button
-                    onClick={() => exportToExcel(
-                      all20ComparisonData.map(q => {
-                        const fmtWithDiff = (val, diff) => {
-                          if (val === null || val === undefined) return null;
-                          if (diff === null || diff === undefined) return `${val}`;
-                          const sign = diff > 0 ? '+' : '';
-                          return `${val} (${sign}${diff.toFixed(2)})`;
-                        };
-                        return {
-                          題項名稱: q.short,
-                          '113學年度': q['113學年度'] ?? (getClosureText(activeSingleSchoolName, '113') || '-'),
-                          '114學年度': q.hideIn114
-                            ? '114不計分'
-                            : (fmtWithDiff(q['114學年度'], q.diff113_114) ?? (getClosureText(activeSingleSchoolName, '114') || '-'))
-                        };
-                      }),
-                      `20題全覽與消長_${currentTargetDisplayName}`
-                    )}
-                    className="text-xs bg-green-500 text-white px-3 py-1.5 rounded-lg shadow hover:bg-green-600 font-bold"
-                  >
-                    輸出 Excel
-                  </button>
-                  <button
-                    onClick={() => exportToPNG(all20TableRef, `20題全覽與消長_${currentTargetDisplayName}`)}
-                    className="text-xs bg-blue-500 text-white px-3 py-1.5 rounded-lg shadow hover:bg-blue-600 font-bold"
-                  >
-                    輸出 PNG
-                  </button>
+                <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+                  {/* 篩選切換按鈕 */}
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs font-bold text-slate-600">題項篩選：</span>
+                    <button
+                      onClick={() => setShowOnlyDeclined(false)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
+                        !showOnlyDeclined
+                          ? 'bg-slate-800 text-white border-slate-800 shadow-sm'
+                          : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
+                      }`}
+                    >
+                      全部題項 ({all20ComparisonData.length})
+                    </button>
+                    <button
+                      onClick={() => setShowOnlyDeclined(true)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all flex items-center gap-1 ${
+                        showOnlyDeclined
+                          ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
+                          : 'bg-white text-rose-600 border-rose-200 hover:bg-rose-50'
+                      }`}
+                    >
+                      <span>▼ 僅顯示較前一學年度下降</span>
+                      <span className={`px-1.5 py-0.2 rounded-full text-[11px] ${showOnlyDeclined ? 'bg-rose-500 text-white' : 'bg-rose-100 text-rose-700'}`}>
+                        {declinedQuestionCount}
+                      </span>
+                    </button>
+                  </div>
+
+                  {/* 匯出按鈕 */}
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => exportToExcel(
+                        displayedAll20Data.map(q => {
+                          const fmtWithDiff = (val, diff) => {
+                            if (val === null || val === undefined) return null;
+                            if (diff === null || diff === undefined) return `${val}`;
+                            const sign = diff > 0 ? '+' : '';
+                            return `${val} (${sign}${diff.toFixed(2)})`;
+                          };
+                          return {
+                            題項名稱: q.short,
+                            '113學年度': q['113學年度'] ?? (getClosureText(activeSingleSchoolName, '113') || '-'),
+                            '114學年度': q.hideIn114
+                              ? '114不計分'
+                              : (fmtWithDiff(q['114學年度'], q.diff113_114) ?? (getClosureText(activeSingleSchoolName, '114') || '-'))
+                          };
+                        }),
+                        `20題全覽與消長${showOnlyDeclined ? '_僅下降題項' : ''}_${currentTargetDisplayName}`
+                      )}
+                      className="text-xs bg-green-500 text-white px-3 py-1.5 rounded-lg shadow hover:bg-green-600 font-bold"
+                    >
+                      輸出 Excel
+                    </button>
+                    <button
+                      onClick={() => exportToPNG(
+                        all20TableRef,
+                        `20題全覽與消長${showOnlyDeclined ? '_僅下降題項' : ''}_${currentTargetDisplayName}`
+                      )}
+                      className="text-xs bg-blue-500 text-white px-3 py-1.5 rounded-lg shadow hover:bg-blue-600 font-bold"
+                    >
+                      輸出 PNG
+                    </button>
+                  </div>
                 </div>
 
                 <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
                   <div ref={all20TableRef} className="bg-white p-4 rounded-xl flex flex-col gap-4">
                     <div>
-                      <h3 className="text-sm md:text-base font-bold text-slate-800">
-                        {currentTargetDisplayName} — Q1～Q20 各題成績總覽與歷年消長
-                      </h3>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="text-sm md:text-base font-bold text-slate-800">
+                          {currentTargetDisplayName} — Q1～Q20 各題成績總覽與歷年消長
+                        </h3>
+                        {showOnlyDeclined && (
+                          <span className="text-xs bg-rose-50 text-rose-600 border border-rose-200 px-2.5 py-0.5 rounded-full font-bold">
+                            篩選中：僅顯示較 113 學年度下降題項（共 {declinedQuestionCount} 題）
+                          </span>
+                        )}
+                      </div>
                       <p className="text-xs text-slate-500 mt-1">
                         註：114學年度分數下方數字為「較113學年度之消長幅度」（綠字 ▲ 為上升、紅字 ▼ 為下降）；Q13、Q15、Q17 於 114 學年度未列入計分。
                       </p>
@@ -2496,45 +2550,53 @@ export default function MapD() {
                             </th>
                             <th className="px-4 py-3 whitespace-nowrap text-amber-700">
                               114學年度
-                              <div className="text-[10px] font-normal text-slate-500 mt-0.5">(相較於前一學年度)</div>
+                              <div className="text-[10px] font-normal text-slate-500 mt-0.5">(較113消長)</div>
                             </th>
                           </tr>
                         </thead>
                         <tbody>
-                          {all20ComparisonData.map(q => {
-                            const c113 = getClosureText(activeSingleSchoolName, '113');
-                            const c114 = getClosureText(activeSingleSchoolName, '114');
-                            return (
-                              <tr key={q.id} className="border-b last:border-b-0 hover:bg-slate-50">
-                                <td className="px-4 py-2.5 font-bold text-left text-slate-800 border-r border-slate-100 whitespace-nowrap">
-                                  {q.short}
-                                </td>
-                                <td className="px-4 py-2.5 font-bold text-slate-800 border-r border-slate-100 align-middle">
-                                  {q['113學年度'] !== null ? (
-                                    q['113學年度']
-                                  ) : c113 ? (
-                                    <span className="text-xs text-rose-600 font-bold">{c113}</span>
-                                  ) : (
-                                    '-'
-                                  )}
-                                </td>
-                                <td className="px-4 py-2.5 align-middle">
-                                  {q.hideIn114 ? (
-                                    <span className="text-xs text-slate-400">不計分</span>
-                                  ) : q['114學年度'] !== null ? (
-                                    <div className="flex flex-col items-center justify-center">
-                                      <span className="font-bold text-slate-800">{q['114學年度']}</span>
-                                      {renderInlineSubDiff(q.diff113_114)}
-                                    </div>
-                                  ) : c114 ? (
-                                    <span className="text-xs text-rose-600 font-bold">{c114}</span>
-                                  ) : (
-                                    '-'
-                                  )}
-                                </td>
-                              </tr>
-                            );
-                          })}
+                          {displayedAll20Data.length > 0 ? (
+                            displayedAll20Data.map(q => {
+                              const c113 = getClosureText(activeSingleSchoolName, '113');
+                              const c114 = getClosureText(activeSingleSchoolName, '114');
+                              return (
+                                <tr key={q.id} className="border-b last:border-b-0 hover:bg-slate-50">
+                                  <td className="px-4 py-2.5 font-bold text-left text-slate-800 border-r border-slate-100 whitespace-nowrap">
+                                    {q.short}
+                                  </td>
+                                  <td className="px-4 py-2.5 font-bold text-slate-800 border-r border-slate-100 align-middle">
+                                    {q['113學年度'] !== null ? (
+                                      q['113學年度']
+                                    ) : c113 ? (
+                                      <span className="text-xs text-rose-600 font-bold">{c113}</span>
+                                    ) : (
+                                      '-'
+                                    )}
+                                  </td>
+                                  <td className="px-4 py-2.5 align-middle">
+                                    {q.hideIn114 ? (
+                                      <span className="text-xs text-slate-400">不計分</span>
+                                    ) : q['114學年度'] !== null ? (
+                                      <div className="flex flex-col items-center justify-center">
+                                        <span className="font-bold text-slate-800">{q['114學年度']}</span>
+                                        {renderInlineSubDiff(q.diff113_114)}
+                                      </div>
+                                    ) : c114 ? (
+                                      <span className="text-xs text-rose-600 font-bold">{c114}</span>
+                                    ) : (
+                                      '-'
+                                    )}
+                                  </td>
+                                </tr>
+                              );
+                            })
+                          ) : (
+                            <tr>
+                              <td colSpan={3} className="py-8 text-emerald-600 font-bold bg-emerald-50/30">
+                                🎉 目前所選範圍內無任何題項較前一學年度下降
+                              </td>
+                            </tr>
+                          )}
                         </tbody>
                       </table>
                     </div>
