@@ -51,7 +51,6 @@ const detectDistrictFromSvgTarget = (target, containerEl) => {
   const tag = (target.tagName || '').toLowerCase();
   if (tag === 'div' || tag === 'svg') return null;
 
-  // 1. 往上走訪 DOM 節點，檢查所有屬性、class、title 與內部文字
   let curr = target;
   while (curr && curr !== containerEl && (curr.tagName || '').toLowerCase() !== 'svg') {
     const attrValues = curr.getAttributeNames
@@ -74,12 +73,10 @@ const detectDistrictFromSvgTarget = (target, containerEl) => {
     curr = curr.parentElement;
   }
 
-  // 2. 若 TaipeiMap 的 <path> 未帶中英文區名屬性，檢查同一個 <g> 或相鄰 <text> 標籤，或以區塊幾何中心點比對
   const shapeEl = target.closest ? target.closest('path, polygon') : null;
   if (shapeEl) {
     const svgEl = containerEl.querySelector('svg');
     if (svgEl) {
-      // 檢查 SVG 內是否有 <text> 座標落在該 path 範圍附近
       const shapeRect = shapeEl.getBoundingClientRect();
       const texts = Array.from(svgEl.querySelectorAll('text'));
       for (const t of texts) {
@@ -95,7 +92,6 @@ const detectDistrictFromSvgTarget = (target, containerEl) => {
         }
       }
 
-      // 最終幾何中心備援比對
       const svgRect = svgEl.getBoundingClientRect();
       if (svgRect.width > 0 && svgRect.height > 0) {
         const rx = (shapeRect.left + shapeRect.width / 2 - svgRect.left) / svgRect.width;
@@ -245,12 +241,12 @@ const NONPROFIT_QUESTIONS = [
 
 const CUSTOM_CATEGORY_OPTIONS = [
   { value: 'questions', label: '⭐ 問卷逐題滿意度 (Q1 ~ Q20)' },
-  { value: 'overview', label: '📊 招生與整體評價概況' }
+  { value: 'overview', label: '📊 招生與滿意度平均概況' }
 ];
 
 const CUSTOM_OVERVIEW_SUB_OPTIONS = [
-  { id: 'overallScore', name: '整體評價分數(5分制)', axisId: 'score' },
-  { id: 'pctScore', name: '整體評價百分制(100分)', axisId: 'pctScore' },
+  { id: 'overallScore', name: '家長滿意度平均分數(5分制)', axisId: 'score' },
+  { id: 'pctScore', name: '家長滿意度百分制(100分)', axisId: 'pctScore' },
   { id: 'approved', name: '核定招生人數', axisId: 'people' },
   { id: 'enrolled', name: '實際招生人數', axisId: 'people' },
   { id: 'enrollRate', name: '招生率(%)', axisId: 'percent' },
@@ -747,7 +743,6 @@ export default function MapD() {
     let heroWidth = hero.offsetWidth;
     let heroHeight = hero.offsetHeight;
 
-    // 固定三顆大圓設定：橘色圓已調淺為柔和粉暖橘 (#F69D83, opacity 0.58)
     const circleSpecs = [
       {
         ratio: 0.45,
@@ -1199,7 +1194,7 @@ export default function MapD() {
       : activeSingleSchoolName;
   }, [currentPage, activeSingleSchoolName, selectedTargetSchool, effectiveDistrict]);
 
-  // 招生與整體評價概況資料
+  // 招生與歷年家長滿意度平均分數資料
   const mainOverviewStats = useMemo(() => {
     if (activeSingleSchoolName) {
       if (activeSingleSchoolName === '__NONE__') return [];
@@ -1221,8 +1216,8 @@ export default function MapD() {
           招生人數: rec ? rec.enrolled : null,
           招生率: enrollRate,
           問卷回收率: rec ? rec.responseRate : null,
-          整體評價分數: rec ? rec.overallScore : null,
-          整體評價百分制: rec ? rec.pctScore : null,
+          家長滿意度平均分數: rec ? rec.overallScore : null,
+          家長滿意度百分制: rec ? rec.pctScore : null,
           closureNote
         };
       });
@@ -1237,8 +1232,8 @@ export default function MapD() {
         招生人數: stat.enrolled,
         招生率: stat.enrollRate,
         問卷回收率: stat.respRate,
-        整體評價分數: stat.overallScore,
-        整體評價百分制: stat.pctScore,
+        家長滿意度平均分數: stat.overallScore,
+        家長滿意度百分制: stat.pctScore,
         closureNote: null
       };
     });
@@ -1250,7 +1245,7 @@ export default function MapD() {
   }, [mainOverviewStats]);
 
   const overviewScoreDomain = useMemo(() => {
-    const vals = mainOverviewStats.map(d => d.整體評價分數);
+    const vals = mainOverviewStats.map(d => d.家長滿意度平均分數);
     return calcDynamicDomainFromValues(vals, { minLimit: 0, maxLimit: 5, decimals: 2, flatFallback: 0.05 });
   }, [mainOverviewStats]);
 
@@ -1309,32 +1304,26 @@ export default function MapD() {
     return calcDynamicDomainFromValues(vals, { minLimit: 0, maxLimit: 5, decimals: 2, flatFallback: 0.05 });
   }, [singleQuestionTrendData]);
 
-  // 20題全覽與歷年消長資料
+  // 20題全覽與歷年消長資料（僅呈現 113 與 114 學年度，並計算 114 較 113 消長）
   const all20ComparisonData = useMemo(() => {
     const targetKey = activeSingleSchoolName
       ? (activeSingleSchoolName === '__NONE__' ? null : activeSingleSchoolName)
       : effectiveDistrict.name;
 
-    const s112 = targetKey ? calcTargetYearSummary(targetKey, '112') : null;
     const s113 = targetKey ? calcTargetYearSummary(targetKey, '113') : null;
     const s114 = targetKey ? calcTargetYearSummary(targetKey, '114') : null;
 
     return NONPROFIT_QUESTIONS.map(qMeta => {
-      const v112 = s112 ? s112.qScores[qMeta.id] : null;
       const v113 = s113 ? s113.qScores[qMeta.id] : null;
       const v114 = HIDE_IN_114_IDS.includes(qMeta.id) ? null : (s114 ? s114.qScores[qMeta.id] : null);
-
-      const diff112_113 = (v112 !== null && v113 !== null) ? Number((v113 - v112).toFixed(2)) : null;
       const diff113_114 = (v113 !== null && v114 !== null) ? Number((v114 - v113).toFixed(2)) : null;
 
       return {
         id: qMeta.id,
         short: qMeta.short,
         hideIn114: HIDE_IN_114_IDS.includes(qMeta.id),
-        '112學年度': v112,
         '113學年度': v113,
         '114學年度': v114,
-        diff112_113,
         diff113_114
       };
     });
@@ -1500,8 +1489,8 @@ export default function MapD() {
   }, [sortedActiveAxisIds, seriesList, customChartData]);
 
   const axisSettings = {
-    score: { name: '評分 / 滿意度 (0-5分)', color: '#10b981' },
-    pctScore: { name: '整體評價百分制 (分)', color: '#6366f1' },
+    score: { name: '滿意度分數 (0-5分)', color: '#10b981' },
+    pctScore: { name: '家長滿意度百分制 (分)', color: '#6366f1' },
     people: { name: '人數 (人)', color: '#3b82f6' },
     percent: { name: '百分比 (%)', color: '#f59e0b' }
   };
@@ -1595,7 +1584,7 @@ export default function MapD() {
         id: 'city',
         num: '01',
         title: '臺北市整體儀表板',
-        desc: '總覽臺北市全區地圖、全市歷年問卷逐題趨勢、20題成績消長與全市整體招生及評價表現。',
+        desc: '總覽臺北市全區地圖、全市歷年問卷逐題趨勢、20題成績消長與全市整體招生及家長滿意度平均表現。',
         tag: '全市宏觀總覽',
         bgRotate: 'rotate(2.5deg)',
         hoverRotate: 'group-hover:rotate-6',
@@ -1734,13 +1723,13 @@ export default function MapD() {
                 </div>
               </div>
 
-              {/* (2) 五顆星星與數字：家長整體評價分數 + 與前年比紅綠三角形 */}
+              {/* (2) 五顆星星與數字：家長滿意度平均分數 + 與前年比紅綠三角形 */}
               <div className="bg-white border-[3px] border-[#08090B] shadow-[8px_8px_0px_#08090B] px-8 py-6 max-w-xl w-full flex flex-col items-center">
                 <span className="text-xs font-black tracking-widest uppercase text-[#EB5C3E]">
-                  OVERALL SATISFACTION RATING
+                  AVERAGE SATISFACTION SCORE
                 </span>
                 <h2 className="text-lg md:text-xl font-black text-[#08090B] mt-0.5 mb-3">
-                  家長滿意度平均分數（滿分 5 分）
+                  家長滿意度平均分數 (5分制)
                 </h2>
 
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -1756,7 +1745,7 @@ export default function MapD() {
             </div>
           </header>
 
-          {/* ================= 下方四大頁面入口按鈕區（標題已改為「查看更多資料」） ================= */}
+          {/* ================= 下方四大頁面入口按鈕區 ================= */}
           <section className="max-w-6xl w-full mx-auto py-16 px-5 md:px-8 flex-grow">
             <div className="text-center mb-12">
               <h2 className="text-3xl md:text-4xl font-black text-[#EB5C3E] mb-2">
@@ -1933,7 +1922,7 @@ export default function MapD() {
             )}
 
             {currentPage === 'district' && (
-              /* (2) 臺北市各行政區儀表板左側：可選臺北市全區或 12 行政區 + 全程支援滑過變色與浮動區名小字之地圖 */
+              /* (2) 臺北市各行政區儀表板左側：可選臺北市全區或 12 行政區 + 滑過變色與浮動區名小字之地圖 */
               <>
                 <div className="bg-white p-5 rounded-3xl shadow-md border border-slate-100 flex flex-col gap-3">
                   <div className="flex items-center justify-between">
@@ -1988,7 +1977,6 @@ export default function MapD() {
                     selectedDistrict?.id === '台北市' ? 'is-all-city' : ''
                   }`}
                 >
-                  {/* 常駐開啟的 Hover 變色樣式：即使已點擊選取某區，滑到其他行政區時依然會即時變色回饋 */}
                   <style>{`
                     .taipei-map-interactive svg path,
                     .taipei-map-interactive svg polygon {
@@ -2017,7 +2005,6 @@ export default function MapD() {
                     onSelect={handleSelectDistrict}
                   />
 
-                  {/* 滑鼠滑過行政區時浮出的區名小字 */}
                   {mapHoverTooltip && (
                     <div
                       className="pointer-events-none absolute z-30 bg-slate-900/90 text-white text-xs font-extrabold px-3 py-1.5 rounded-lg shadow-lg border border-white/20 whitespace-nowrap flex items-center gap-1.5 transition-opacity duration-100"
@@ -2094,7 +2081,7 @@ export default function MapD() {
 
                 <div className="flex flex-col gap-2 flex-grow min-h-[340px]">
                   <label className="text-xs font-bold text-slate-600">
-                    3. 點選幼兒園檢視歷年滿意度、整體評價與招生資料：
+                    3. 點選幼兒園檢視歷年滿意度與招生資料：
                   </label>
                   <div className="flex flex-col gap-2 overflow-y-auto max-h-[460px] pr-1">
                     {filteredSchoolsByOrg.length > 0 ? (
@@ -2203,7 +2190,7 @@ export default function MapD() {
                   onClick={() => setActiveTab('overview')}
                   className={`px-3 py-2 rounded-lg transition-all ${activeTab === 'overview' ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
                 >
-                  {currentPage === 'org' ? '幼兒園招生與整體評價概況' : '區域招生與整體評價概況'}
+                  {currentPage === 'org' ? '幼兒園招生與滿意度概況' : '區域招生與滿意度概況'}
                 </button>
               </div>
             </div>
@@ -2453,7 +2440,7 @@ export default function MapD() {
               </div>
             )}
 
-            {/* 分頁 B：20題全覽與歷年消長 */}
+            {/* 分頁 B：20題全覽與歷年消長（不列112年、113年下方不列紅綠消長文字，僅114年標註較113年消長） */}
             {activeTab === 'all20' && (
               <div className="flex flex-col gap-4">
                 <div className="flex justify-end gap-2">
@@ -2468,8 +2455,7 @@ export default function MapD() {
                         };
                         return {
                           題項名稱: q.short,
-                          '112學年度': q['112學年度'] ?? (getClosureText(activeSingleSchoolName, '112') || '-'),
-                          '113學年度': fmtWithDiff(q['113學年度'], q.diff112_113) ?? (getClosureText(activeSingleSchoolName, '113') || '-'),
+                          '113學年度': q['113學年度'] ?? (getClosureText(activeSingleSchoolName, '113') || '-'),
                           '114學年度': q.hideIn114
                             ? '114不計分'
                             : (fmtWithDiff(q['114學年度'], q.diff113_114) ?? (getClosureText(activeSingleSchoolName, '114') || '-'))
@@ -2496,7 +2482,7 @@ export default function MapD() {
                         {currentTargetDisplayName} — Q1～Q20 各題成績總覽與歷年消長
                       </h3>
                       <p className="text-xs text-slate-500 mt-1">
-                        註：113、114學年度分數下方數字為「較前一學年度之消長幅度」（綠字 ▲ 為上升、紅字 ▼ 為下降）；Q13、Q15、Q17 於 114 學年度未列入計分。
+                        註：114學年度分數下方數字為「較113學年度之消長幅度」（綠字 ▲ 為上升、紅字 ▼ 為下降）；Q13、Q15、Q17 於 114 學年度未列入計分。
                       </p>
                     </div>
 
@@ -2505,10 +2491,8 @@ export default function MapD() {
                         <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
                           <tr>
                             <th className="px-4 py-3 text-left border-r border-slate-200 whitespace-nowrap">題項名稱</th>
-                            <th className="px-4 py-3 border-r border-slate-200 whitespace-nowrap text-indigo-700">112學年度</th>
                             <th className="px-4 py-3 border-r border-slate-200 whitespace-nowrap text-emerald-700">
                               113學年度
-                              <div className="text-[10px] font-normal text-slate-500 mt-0.5">(較112消長)</div>
                             </th>
                             <th className="px-4 py-3 whitespace-nowrap text-amber-700">
                               114學年度
@@ -2525,15 +2509,9 @@ export default function MapD() {
                                 <td className="px-4 py-2.5 font-bold text-left text-slate-800 border-r border-slate-100 whitespace-nowrap">
                                   {q.short}
                                 </td>
-                                <td className="px-4 py-2.5 font-bold text-slate-700 border-r border-slate-100 align-middle">
-                                  {q['112學年度'] ?? '-'}
-                                </td>
-                                <td className="px-4 py-2.5 border-r border-slate-100 align-middle">
+                                <td className="px-4 py-2.5 font-bold text-slate-800 border-r border-slate-100 align-middle">
                                   {q['113學年度'] !== null ? (
-                                    <div className="flex flex-col items-center justify-center">
-                                      <span className="font-bold text-slate-800">{q['113學年度']}</span>
-                                      {renderInlineSubDiff(q.diff112_113)}
-                                    </div>
+                                    q['113學年度']
                                   ) : c113 ? (
                                     <span className="text-xs text-rose-600 font-bold">{c113}</span>
                                   ) : (
@@ -2565,7 +2543,7 @@ export default function MapD() {
               </div>
             )}
 
-            {/* 分頁 C：招生與整體評價概況 */}
+            {/* 分頁 C：區域招生與滿意度概況 */}
             {activeTab === 'overview' && (
               <div className="flex flex-col gap-5">
                 <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
@@ -2661,10 +2639,11 @@ export default function MapD() {
                   </div>
                 </div>
 
+                {/* 圖表 2：歷年家長滿意度平均分數 (5分制) */}
                 <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
                   <div className="flex justify-between items-center mb-2">
                     <span className="text-xs font-bold text-slate-500">
-                      {activeSingleSchoolName ? '幼兒園歷年整體評價分數變化' : '行政區歷年整體評價分數變化'}
+                      {activeSingleSchoolName ? '幼兒園歷年家長滿意度平均分數變化' : '行政區歷年家長滿意度平均分數變化'}
                     </span>
                     <div className="flex gap-2">
                       <button
@@ -2676,17 +2655,17 @@ export default function MapD() {
                             招生人數: r.closureNote || (r.招生人數 ?? '-'),
                             '招生率(%)': r.closureNote || (r.招生率 ?? '-'),
                             '回收率(%)': r.closureNote || (r.問卷回收率 ?? '-'),
-                            '整體評價分數(5分)': r.closureNote || (r.整體評價分數 ?? '-'),
-                            整體評價百分制: r.closureNote || (r.整體評價百分制 ?? '-')
+                            '歷年家長滿意度平均分數(5分)': r.closureNote || (r.家長滿意度平均分數 ?? '-'),
+                            家長滿意度百分制: r.closureNote || (r.家長滿意度百分制 ?? '-')
                           })),
-                          `非營利整體評價分數_${currentTargetDisplayName}`
+                          `非營利家長滿意度平均分數_${currentTargetDisplayName}`
                         )}
                         className="text-xs bg-green-500 text-white px-2.5 py-1 rounded shadow hover:bg-green-600 font-bold"
                       >
                         輸出 Excel
                       </button>
                       <button
-                        onClick={() => exportToPNG(scoreChartRef, `非營利整體評價分數_${currentTargetDisplayName}`)}
+                        onClick={() => exportToPNG(scoreChartRef, `非營利家長滿意度平均分數_${currentTargetDisplayName}`)}
                         className="text-xs bg-blue-500 text-white px-2.5 py-1 rounded shadow hover:bg-blue-600 font-bold"
                       >
                         輸出 PNG
@@ -2705,7 +2684,7 @@ export default function MapD() {
                     </div>
 
                     <div className="h-52">
-                      {mainOverviewStats.some(d => d.整體評價分數 !== null) ? (
+                      {mainOverviewStats.some(d => d.家長滿意度平均分數 !== null) ? (
                         <ResponsiveContainer width="100%" height="100%">
                           <LineChart data={mainOverviewStats} margin={{ top: 24, right: 30, bottom: 5, left: 5 }}>
                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
@@ -2716,7 +2695,7 @@ export default function MapD() {
                               tick={{ fill: '#64748b', fontSize: 12 }}
                               tickFormatter={(v) => typeof v === 'number' && !Number.isInteger(v) ? Number(v.toFixed(2)) : v}
                             />
-                            <Tooltip formatter={(val) => [`${val ?? '-'} 分`, '整體評價分數']} />
+                            <Tooltip formatter={(val) => [`${val ?? '-'} 分`, '歷年家長滿意度平均分數']} />
                             <Legend />
                             {activeSchoolClosedYear && mainOverviewStats.some(d => d.year === `${activeSchoolClosedYear}學年度`) && (
                               <ReferenceLine
@@ -2736,8 +2715,8 @@ export default function MapD() {
                             <Line
                               isAnimationActive={false}
                               type="monotone"
-                              dataKey="整體評價分數"
-                              name="整體評價分數 (5分制)"
+                              dataKey="家長滿意度平均分數"
+                              name="歷年家長滿意度平均分數 (5分制)"
                               stroke="#10b981"
                               strokeWidth={3}
                               connectNulls
@@ -2747,7 +2726,7 @@ export default function MapD() {
                           </LineChart>
                         </ResponsiveContainer>
                       ) : (
-                        <div className="h-full flex items-center justify-center text-slate-400">尚無整體評價資料</div>
+                        <div className="h-full flex items-center justify-center text-slate-400">尚無家長滿意度資料</div>
                       )}
                     </div>
 
@@ -2765,8 +2744,8 @@ export default function MapD() {
                             <th className="px-3 py-2.5 whitespace-nowrap">招生人數</th>
                             <th className="px-3 py-2.5 whitespace-nowrap">招生率</th>
                             <th className="px-3 py-2.5 whitespace-nowrap">回收率</th>
-                            <th className="px-3 py-2.5 whitespace-nowrap">整體評價分數(5分)</th>
-                            <th className="px-3 py-2.5 whitespace-nowrap">整體評價百分制</th>
+                            <th className="px-3 py-2.5 whitespace-nowrap">家長滿意度平均分數(5分)</th>
+                            <th className="px-3 py-2.5 whitespace-nowrap">家長滿意度百分制</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -2788,8 +2767,8 @@ export default function MapD() {
                                   <td className="px-3 py-2.5">{row.招生人數 ?? '-'}</td>
                                   <td className="px-3 py-2.5 text-blue-600 font-semibold">{row.招生率 !== null ? `${row.招生率}%` : '-'}</td>
                                   <td className="px-3 py-2.5 text-purple-600 font-semibold">{row.問卷回收率 !== null ? `${row.問卷回收率}%` : '-'}</td>
-                                  <td className="px-3 py-2.5 text-emerald-600 font-bold">{row.整體評價分數 ?? '-'}</td>
-                                  <td className="px-3 py-2.5 font-bold">{row.整體評價百分制 ?? '-'}</td>
+                                  <td className="px-3 py-2.5 text-emerald-600 font-bold">{row.家長滿意度平均分數 ?? '-'}</td>
+                                  <td className="px-3 py-2.5 font-bold">{row.家長滿意度百分制 ?? '-'}</td>
                                 </>
                               )}
                             </tr>
@@ -2980,7 +2959,7 @@ export default function MapD() {
 
                 {customCategory === 'overview' && (customSubItem === 'overallScore' || customSubItem === 'pctScore') && (
                   <p className="text-xs text-slate-500 bg-white p-2.5 rounded-lg border border-slate-200">
-                    💡 註：「整體評價分數」為家長對幼兒園的整體評分，非問卷 20 題之算術平均。
+                    💡 說明：「歷年家長滿意度平均分數」為Q1~Q20之算術平均數（非問卷 20 題之整體評價分數）
                   </p>
                 )}
 
@@ -3050,7 +3029,7 @@ export default function MapD() {
             <div ref={customChartRef} className="bg-white p-4 md:p-5 rounded-xl flex flex-col gap-6">
               {activeMetrics.some(m => m.id.includes('overallScore') || m.id.includes('pctScore')) && (
                 <div className="text-xs text-slate-600 bg-slate-50 px-3.5 py-2 rounded-lg border border-slate-200 font-medium">
-                  💡 註：「整體評價分數」為家長對幼兒園的整體評分，非問卷 20 題之算術平均。
+                  💡 說明：「歷年家長滿意度平均分數」為Q1~Q20之算術平均數（非問卷 20 題之整體評價分數）
                 </div>
               )}
 
