@@ -2496,7 +2496,7 @@ export default function MapD() {
                             </th>
                             <th className="px-4 py-3 whitespace-nowrap text-amber-700">
                               114學年度
-                              <div className="text-[10px] font-normal text-slate-500 mt-0.5">(較113消長)</div>
+                              <div className="text-[10px] font-normal text-slate-500 mt-0.5">(相較於前一學年度)</div>
                             </th>
                           </tr>
                         </thead>
