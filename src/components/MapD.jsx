@@ -2701,7 +2701,6 @@ export default function MapD() {
                       </h3>
                       <p className="text-xs text-slate-500 mt-1">
                         💡 說明：「歷年家長滿意度平均分數」為Q1~Q20之算術平均數（非問卷 20 題之整體評價分數）
-                        {!activeSingleSchoolName ? '；檢視行政區或臺北市時，呈現區內各幼兒園整體評價分數之平均值。' : '。'}
                       </p>
                     </div>
 
