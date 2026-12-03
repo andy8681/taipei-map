@@ -1740,7 +1740,7 @@ export default function MapD() {
                   OVERALL SATISFACTION RATING
                 </span>
                 <h2 className="text-lg md:text-xl font-black text-[#08090B] mt-0.5 mb-3">
-                  家長整體評價分數（滿分 5 分）
+                  家長滿意度平均分數（滿分 5 分）
                 </h2>
 
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -2697,10 +2697,10 @@ export default function MapD() {
                   <div ref={scoreChartRef} className="bg-white p-4 rounded-xl">
                     <div className="mb-3">
                       <h3 className="text-sm font-bold text-slate-700">
-                        {currentTargetDisplayName} 歷年整體評價分數 (5分制)
+                        {currentTargetDisplayName} 歷年家長滿意度平均分數 (5分制)
                       </h3>
                       <p className="text-xs text-slate-500 mt-1">
-                        💡 說明：「整體評價分數」為家長對幼兒園的整體評分（非問卷 20 題之算術平均）
+                        💡 說明：「歷年家長滿意度平均分數」為Q1~Q20之算術平均數（非問卷 20 題之整體評價分數）
                         {!activeSingleSchoolName ? '；檢視行政區或臺北市時，呈現區內各幼兒園整體評價分數之平均值。' : '。'}
                       </p>
                     </div>
