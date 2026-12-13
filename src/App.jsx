@@ -1,11 +1,17 @@
 import React from 'react';
 import { HashRouter, Routes, Route, Link, useLocation } from 'react-router-dom';
 
-// 匯入您的地圖元件
+// 匯入您的地圖元件（MapA ~ MapC 維持原狀不動）
 import MapA from './components/MapA';
 import MapB from './components/MapB';
 import MapC from './components/MapC';
+
+// MapD 小主頁與四個功能子頁面
 import MapD from './components/MapD';
+import MapD1 from './components/MapD1';
+import MapD2 from './components/MapD2';
+import MapD3 from './components/MapD3';
+import MapD4 from './components/MapD4';
 
 function MapBoth() {
   return (
@@ -25,7 +31,7 @@ function MapBoth() {
 function MainLayout() {
   const location = useLocation();
 
-  // 設定哪些路徑要顯示上方導覽列
+  // 設定哪些路徑要顯示上方導覽列（維持原本設定）
   const showNav = location.pathname === '/' || location.pathname === '/both';
 
   return (
@@ -44,7 +50,13 @@ function MainLayout() {
         <Route path="/both" element={<MapBoth />} />
         <Route path="/" element={<MapBoth />} />
         <Route path="/mapC" element={<MapC />} />
+
+        {/* MapD 小主頁與四個子頁面 */}
         <Route path="/mapD" element={<MapD />} />
+        <Route path="/mapD1" element={<MapD1 />} />
+        <Route path="/mapD2" element={<MapD2 />} />
+        <Route path="/mapD3" element={<MapD3 />} />
+        <Route path="/mapD4" element={<MapD4 />} />
       </Routes>
     </>
   );
