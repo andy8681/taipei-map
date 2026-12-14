@@ -1226,8 +1226,8 @@ export default function MapD() {
           .mapd-hero-title {
             flex-direction: row;
             flex-wrap: nowrap;
-            gap: 0.42em;
-            font-size: clamp(1.8rem, 2.9vw, 2.75rem);
+            gap: 0.35em;
+            font-size: clamp(1.75rem, 2.75vw, 2.65rem);
             line-height: 1.2;
           }
         }
@@ -1248,14 +1248,17 @@ export default function MapD() {
               </span>
             </div>
 
-            {/* 三段式響應式大標題（最多三段，每段絕不再斷行） */}
+            {/* 三段式響應式大標題（「招生整合」前後留空格） */}
             <h1 className="mapd-hero-title font-black tracking-wide text-[#08090B] mb-3 w-full">
               <span className="mapd-title-seg">臺北市非營利教保機構</span>
-              <span className="mapd-title-seg">家長滿意度</span>
-              <span className="mapd-title-seg">與招生整合儀表板</span>
+              <span className="mapd-title-seg">家長滿意度與</span>
+              <span className="mapd-title-seg">
+                <span className="inline-block px-2 sm:px-3">招生整合</span>儀表板
+              </span>
             </h1>
 
-            <p className="text-xs sm:text-sm md:text-base font-medium text-[#08090B]/85 max-w-3xl mb-7 sm:mb-9 px-2 leading-relaxed">
+            {/* 電腦版拉成單行一排，手機版自動換行 */}
+            <p className="text-xs sm:text-sm md:text-[clamp(0.85rem,1.25vw,1rem)] font-medium text-[#08090B]/85 w-full md:whitespace-nowrap mb-7 sm:mb-9 px-2 leading-relaxed">
               整合臺北市非營利幼兒園（含臺北捷運職場互助教保服務中心）歷年供給量能、實際入園規模與家長調查回饋
             </p>
 
@@ -1420,8 +1423,10 @@ export default function MapD() {
           <div className="max-w-3xl mx-auto">
             <p className="text-[#F1C922] font-bold flex flex-wrap justify-center gap-x-1.5">
               <span className="whitespace-nowrap">臺北市非營利教保機構</span>
-              <span className="whitespace-nowrap">家長滿意度</span>
-              <span className="whitespace-nowrap">與招生整合儀表板</span>
+              <span className="whitespace-nowrap">家長滿意度與</span>
+              <span className="whitespace-nowrap">
+                <span className="inline-block px-1.5">招生整合</span>儀表板
+              </span>
             </p>
           </div>
         </footer>
