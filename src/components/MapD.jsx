@@ -1207,7 +1207,7 @@ export default function MapD() {
         /*
           大標題三段式響應式規則：
           - 窄螢幕 / 手機 / 平板直向 (小於 1024px)：固定拆為三段，且依螢幕寬度自動縮小字體，每段鎖定不換行（絕不產生第四段）
-          - 寬螢幕桌機 (1024px 以上)：自動排成單行並隨視窗寬度微調字級
+          - 寬螢幕桌機 (1024px 以上)：排成單行，且所有斷點間距完全等寬
         */
         .mapd-hero-title {
           display: flex;
@@ -1226,7 +1226,7 @@ export default function MapD() {
           .mapd-hero-title {
             flex-direction: row;
             flex-wrap: nowrap;
-            gap: 0.35em;
+            gap: 0;
             font-size: clamp(1.75rem, 2.75vw, 2.65rem);
             line-height: 1.2;
           }
@@ -1248,12 +1248,15 @@ export default function MapD() {
               </span>
             </div>
 
-            {/* 三段式響應式大標題（「招生整合」前後留空格） */}
+            {/* 三段式響應式大標題（所有空格寬度完全一致） */}
             <h1 className="mapd-hero-title font-black tracking-wide text-[#08090B] mb-3 w-full">
               <span className="mapd-title-seg">臺北市非營利教保機構</span>
-              <span className="mapd-title-seg">家長滿意度與</span>
               <span className="mapd-title-seg">
-                <span className="inline-block px-2 sm:px-3">招生整合</span>儀表板
+                <span className="inline-block lg:mx-3">家長滿意度</span>
+                <span className="inline-block ml-2 sm:ml-3 lg:ml-0">與</span>
+              </span>
+              <span className="mapd-title-seg">
+                <span className="inline-block mr-2 sm:mr-3 lg:mx-3">招生整合</span>儀表板
               </span>
             </h1>
 
@@ -1421,11 +1424,13 @@ export default function MapD() {
         {/* ================= Footer ================= */}
         <footer className="bg-[#08090B] text-[#999999] text-center py-7 sm:py-8 px-4 text-xs sm:text-sm leading-relaxed">
           <div className="max-w-3xl mx-auto">
-            <p className="text-[#F1C922] font-bold flex flex-wrap justify-center gap-x-1.5">
+            <p className="text-[#F1C922] font-bold flex flex-wrap justify-center">
               <span className="whitespace-nowrap">臺北市非營利教保機構</span>
-              <span className="whitespace-nowrap">家長滿意度與</span>
               <span className="whitespace-nowrap">
-                <span className="inline-block px-1.5">招生整合</span>儀表板
+                <span className="inline-block mx-1.5">家長滿意度</span>與
+              </span>
+              <span className="whitespace-nowrap">
+                <span className="inline-block mx-1.5">招生整合</span>儀表板
               </span>
             </p>
           </div>
