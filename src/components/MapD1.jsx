@@ -41,7 +41,7 @@ export default function MapD1() {
   const citySchoolCount = useMemo(() => {
     const namesSet = new Set();
     allRecords.forEach(r => {
-      if (r.schoolName) namesSet.add(r.schoolName);
+      if (r.schoolKey) namesSet.add(r.schoolKey);
     });
     return namesSet.size;
   }, [allRecords]);
@@ -286,7 +286,7 @@ export default function MapD1() {
                   </button>
                   <button
                     onClick={() => exportToPNG(questionChartRef, `${currentTargetDisplayName}_${currentQuestionMeta.short}`)}
-                    className="text-xs bg-[#08090B] text-[#F1C922] px-3 py-2 rounded-lg shadow hover:bg-slate-800 font-bold whitespace-nowrap"
+                    className="text-xs bg-[#EA580C] text-white px-3 py-2 rounded-lg shadow hover:bg-[#C2410C] font-bold whitespace-nowrap"
                   >
                     輸出 PNG
                   </button>
@@ -392,7 +392,7 @@ export default function MapD1() {
                     onClick={() => setShowOnlyDeclined(false)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-extrabold border transition-all ${
                       !showOnlyDeclined
-                        ? 'bg-[#08090B] text-[#F1C922] border-[#08090B] shadow-sm'
+                        ? 'bg-[#EA580C] text-white border-[#EA580C] shadow-sm'
                         : 'bg-white text-slate-700 border-amber-300 hover:bg-amber-50'
                     }`}
                   >
@@ -442,7 +442,7 @@ export default function MapD1() {
                       all20TableRef,
                       `20題全覽與消長${showOnlyDeclined ? '_僅下降題項' : ''}_${currentTargetDisplayName}`
                     )}
-                    className="text-xs bg-[#08090B] text-[#F1C922] px-3 py-1.5 rounded-lg shadow hover:bg-slate-800 font-bold whitespace-nowrap"
+                    className="text-xs bg-[#EA580C] text-white px-3 py-1.5 rounded-lg shadow hover:bg-[#C2410C] font-bold whitespace-nowrap"
                   >
                     輸出 PNG
                   </button>
@@ -547,7 +547,7 @@ export default function MapD1() {
                     </button>
                     <button
                       onClick={() => exportToPNG(overviewChartRef, `非營利招生規模_${currentTargetDisplayName}`)}
-                      className="text-xs bg-[#08090B] text-[#F1C922] px-2.5 py-1 rounded-lg shadow hover:bg-slate-800 font-bold"
+                      className="text-xs bg-[#EA580C] text-white px-2.5 py-1 rounded-lg shadow hover:bg-[#C2410C] font-bold"
                     >
                       輸出 PNG
                     </button>
@@ -630,7 +630,7 @@ export default function MapD1() {
                     </button>
                     <button
                       onClick={() => exportToPNG(scoreChartRef, `非營利家長滿意度平均分數_${currentTargetDisplayName}`)}
-                      className="text-xs bg-[#08090B] text-[#F1C922] px-2.5 py-1 rounded-lg shadow hover:bg-slate-800 font-bold"
+                      className="text-xs bg-[#EA580C] text-white px-2.5 py-1 rounded-lg shadow hover:bg-[#C2410C] font-bold"
                     >
                       輸出 PNG
                     </button>

@@ -25,7 +25,7 @@ import {
 
 export default function MapD4() {
   const {
-    unifySchoolName,
+    getSchoolByKey,
     schoolClosureYearMap,
     getClosureText,
     allUniqueSchools,
@@ -57,7 +57,11 @@ export default function MapD4() {
     const kw = norm(customSchoolSearch);
     return allUniqueSchools.filter(s => {
       const matchDist = customSchoolDistFilter === 'ALL' || norm(s.district) === norm(customSchoolDistFilter);
-      const matchKw = !kw || norm(s.name).includes(kw);
+      const matchKw =
+        !kw ||
+        norm(s.name).includes(kw) ||
+        (s.id && norm(s.id).includes(kw)) ||
+        (s.aliases || []).some(a => norm(a).includes(kw));
       return matchDist && matchKw;
     });
   }, [allUniqueSchools, customSchoolDistFilter, customSchoolSearch]);
@@ -115,6 +119,11 @@ export default function MapD4() {
     setActiveMetrics(prev => prev.map(m => m.id === id ? { ...m, chartType } : m));
   };
 
+  const getTargetDisplayName = (target) => {
+    const school = getSchoolByKey(target);
+    return school ? school.name : target;
+  };
+
   // 組合交叉比對圖表資料
   const customChartData = useMemo(() => {
     return customSelectedYears.map(yearLabel => {
@@ -148,12 +157,12 @@ export default function MapD4() {
   const customChartClosureMarkers = useMemo(() => {
     const byYear = {};
     customSelectedTargets.forEach(t => {
-      const cYr = schoolClosureYearMap[norm(unifySchoolName(t))];
+      const cYr = schoolClosureYearMap[t];
       if (cYr) {
         const yLabel = `${cYr}學年度`;
         if (customSelectedYears.includes(yLabel)) {
           if (!byYear[yLabel]) byYear[yLabel] = [];
-          byYear[yLabel].push(`${t}：已於${cYr}學年度停辦`);
+          byYear[yLabel].push(`${getTargetDisplayName(t)}：已於${cYr}學年度停辦`);
         }
       }
     });
@@ -161,7 +170,7 @@ export default function MapD4() {
       yearLabel,
       label: texts.join(' ｜ ')
     }));
-  }, [customSelectedTargets, schoolClosureYearMap, customSelectedYears, unifySchoolName]);
+  }, [customSelectedTargets, schoolClosureYearMap, customSelectedYears, getSchoolByKey]);
 
   // 展開所有「比較對象 × 比較指標」序列
   const seriesList = useMemo(() => {
@@ -170,7 +179,7 @@ export default function MapD4() {
     activeMetrics.forEach(m => {
       customSelectedTargets.forEach(target => {
         const dataKey = `${m.id}___${target}`;
-        const displayName = `${target} - ${m.name}`;
+        const displayName = `${getTargetDisplayName(target)} - ${m.name}`;
         const color = EXTENDED_COLORS[idx % EXTENDED_COLORS.length];
         const style = LINE_STYLES[idx % LINE_STYLES.length];
         list.push({
@@ -186,7 +195,7 @@ export default function MapD4() {
       });
     });
     return list;
-  }, [activeMetrics, customSelectedTargets]);
+  }, [activeMetrics, customSelectedTargets, getSchoolByKey]);
 
   const sortedActiveAxisIds = useMemo(() => {
     const ids = [...new Set(activeMetrics.map(m => m.axisId))];
@@ -305,7 +314,7 @@ export default function MapD4() {
           })}
           {closuresInYear.map(([tName, cText]) => (
             <div key={tName} className="font-bold text-rose-600 pt-1 mt-1 border-t border-rose-100">
-              ⚠️ {tName}：{cText}
+              ⚠️ {getTargetDisplayName(tName)}：{cText}
             </div>
           ))}
         </div>
@@ -337,7 +346,7 @@ export default function MapD4() {
             </button>
             <button
               onClick={() => exportToPNG(customChartRef, '製作交叉比對圖表')}
-              className="text-xs bg-[#08090B] text-[#F1C922] px-3.5 sm:px-4 py-2 rounded-lg shadow hover:bg-slate-800 transition-colors font-bold whitespace-nowrap"
+              className="text-xs bg-[#EA580C] text-white px-3.5 sm:px-4 py-2 rounded-lg shadow hover:bg-[#C2410C] transition-colors font-bold whitespace-nowrap"
             >
               輸出 PNG
             </button>
@@ -432,10 +441,10 @@ export default function MapD4() {
               >
                 <option value="">-- 點此選擇個別幼兒園加入比較 ({customFilteredSchools.length} 間) --</option>
                 {customFilteredSchools.map(s => {
-                  const cYr = schoolClosureYearMap[norm(s.name)];
+                  const cYr = schoolClosureYearMap[s.key];
                   return (
-                    <option key={s.name} value={s.name}>
-                      [{s.district}] {s.name}{cYr ? ` (已於${cYr}學年度停辦)` : ''}
+                    <option key={s.key} value={s.key}>
+                      [{s.district}] {s.name}（幼兒園ID：{s.id || '—'}）{!s.hasData ? ' (暫無資料)' : ''}{cYr ? ` (已於${cYr}學年度停辦)` : ''}
                     </option>
                   );
                 })}
@@ -457,18 +466,24 @@ export default function MapD4() {
               </div>
               <div className="flex gap-2 flex-wrap">
                 {customSelectedTargets.map(t => {
-                  const isDist = districtsMapping.some(d => norm(d.name) === norm(t));
+                  const school = getSchoolByKey(t);
+                  const isDist = !school;
+                  const displayName = school ? school.name : t;
                   return (
                     <span
                       key={t}
                       className="max-w-full px-3 py-1 text-xs font-extrabold rounded-xl flex items-center gap-1.5 shadow-sm border bg-white text-[#08090B] border-amber-300 break-words"
                     >
                       <span className="shrink-0">{isDist ? '📍' : '🏫'}</span>
-                      <span className="break-words">{t}</span>
+                      <span className="break-words">
+                        {displayName}
+                        {school ? `（幼兒園ID：${school.id || '—'}）` : ''}
+                        {school && !school.hasData ? ' (暫無資料)' : ''}
+                      </span>
                       <button
                         onClick={() => setCustomSelectedTargets(prev => prev.filter(item => item !== t))}
                         className="text-slate-400 hover:text-rose-600 ml-0.5 shrink-0"
-                        aria-label={`移除 ${t}`}
+                        aria-label={`移除 ${displayName}`}
                       >
                         ✖
                       </button>
@@ -573,7 +588,7 @@ export default function MapD4() {
                       onClick={() => updateMetricChartType(m.id, 'line')}
                       className={`flex-1 text-[11px] font-extrabold px-2.5 py-1 rounded transition-all ${
                         m.chartType === 'line'
-                          ? 'bg-[#08090B] text-[#F1C922] shadow'
+                          ? 'bg-[#EA580C] text-white shadow'
                           : 'text-amber-900/75 hover:bg-amber-100'
                       }`}
                     >
@@ -583,7 +598,7 @@ export default function MapD4() {
                       onClick={() => updateMetricChartType(m.id, 'bar')}
                       className={`flex-1 text-[11px] font-extrabold px-2.5 py-1 rounded transition-all ${
                         m.chartType === 'bar'
-                          ? 'bg-[#08090B] text-[#F1C922] shadow'
+                          ? 'bg-[#EA580C] text-white shadow'
                           : 'text-amber-900/75 hover:bg-amber-100'
                       }`}
                     >

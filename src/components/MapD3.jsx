@@ -21,13 +21,13 @@ import {
 
 export default function MapD3() {
   const {
-    unifySchoolName,
+    allSchools,
+    getSchoolByKey,
     allRecords,
     schoolClosureYearMap,
     getClosureText,
     normalizedOrgRecords,
     schoolOrgHistoryMap,
-    schoolDistrictLookup,
     getRecordQuestionScore,
     calcTargetYearSummary
   } = useMapDData();
@@ -57,55 +57,63 @@ export default function MapD3() {
     return list.filter(org => norm(org).includes(kw));
   }, [normalizedOrgRecords, orgSearchText]);
 
-  // 依承辦法人下拉選單與關鍵字過濾旗下幼兒園
+  const hasNoDataSchools = useMemo(
+    () => allSchools.some(school => !school.hasData),
+    [allSchools]
+  );
+
+  // 依承辦法人下拉選單與關鍵字過濾旗下幼兒園（以幼兒園 key 區隔）
   const filteredSchoolsByOrg = useMemo(() => {
     const kw = norm(orgSearchText);
-    const schoolMap = new Map();
-
+    const orgYearsByKey = {};
     normalizedOrgRecords.forEach(rec => {
-      const matchDropdown = selectedOrgName === 'ALL' || norm(rec.orgName) === norm(selectedOrgName);
-      const matchKeyword =
-        !kw ||
-        norm(rec.orgName).includes(kw) ||
-        norm(rec.schoolName).includes(kw) ||
-        norm(rec.rawSchoolName).includes(kw);
-
-      if (matchDropdown && matchKeyword) {
-        const key = norm(rec.schoolName);
-        if (!schoolMap.has(key)) {
-          const matchedRecord = allRecords.find(r => norm(r.schoolName) === key);
-          schoolMap.set(key, {
-            schoolName: matchedRecord ? matchedRecord.schoolName : rec.schoolName,
-            district: schoolDistrictLookup[key] || '',
-            orgYears: []
-          });
-        }
-        schoolMap.get(key).orgYears.push({ year: rec.cleanYear, orgName: rec.orgName });
-      }
+      if (!orgYearsByKey[rec.schoolKey]) orgYearsByKey[rec.schoolKey] = [];
+      orgYearsByKey[rec.schoolKey].push({ year: rec.cleanYear, orgName: rec.orgName });
     });
 
-    return Array.from(schoolMap.values())
-      .map(item => {
-        item.groupedOrgs = groupConsecutiveOrgYears(item.orgYears);
-        return item;
+    return allSchools
+      .filter(school => {
+        const orgYears = orgYearsByKey[school.key] || [];
+        const matchDropdown =
+          selectedOrgName === 'ALL' ||
+          (selectedOrgName === '__NO_DATA__'
+            ? !school.hasData
+            : orgYears.some(o => norm(o.orgName) === norm(selectedOrgName)));
+        if (!matchDropdown) return false;
+        if (!kw) return true;
+        return (
+          norm(school.name).includes(kw) ||
+          (school.id && norm(school.id).includes(kw)) ||
+          school.aliases.some(a => norm(a).includes(kw)) ||
+          orgYears.some(o => norm(o.orgName).includes(kw)) ||
+          (!school.hasData && norm('暫無資料').includes(kw))
+        );
       })
+      .map(school => ({
+        key: school.key,
+        schoolId: school.id,
+        schoolName: school.name,
+        district: school.district,
+        hasData: school.hasData,
+        groupedOrgs: groupConsecutiveOrgYears(orgYearsByKey[school.key] || [])
+      }))
       .sort((a, b) => a.schoolName.localeCompare(b.schoolName, 'zh-Hant'));
-  }, [normalizedOrgRecords, selectedOrgName, orgSearchText, allRecords, schoolDistrictLookup]);
+  }, [allSchools, normalizedOrgRecords, selectedOrgName, orgSearchText]);
 
   // 當篩選結果變動時，預設自動選中第一間符合之幼兒園
   useEffect(() => {
     if (filteredSchoolsByOrg.length > 0) {
-      const exists = filteredSchoolsByOrg.some(s => norm(s.schoolName) === norm(orgSelectedSchool));
+      const exists = filteredSchoolsByOrg.some(s => s.key === orgSelectedSchool);
       if (!exists) {
-        setOrgSelectedSchool(filteredSchoolsByOrg[0].schoolName);
+        setOrgSelectedSchool(filteredSchoolsByOrg[0].key);
       }
     } else {
       setOrgSelectedSchool('');
     }
   }, [filteredSchoolsByOrg, orgSelectedSchool]);
 
-  const handleSelectSchoolCard = (schoolName) => {
-    setOrgSelectedSchool(schoolName);
+  const handleSelectSchoolCard = (schoolKey) => {
+    setOrgSelectedSchool(schoolKey);
     // 手機與平板直向時，點選左側幼兒園後平滑捲動至下方數據面板
     if (typeof window !== 'undefined' && window.innerWidth < 1024 && rightPanelRef.current) {
       setTimeout(() => {
@@ -114,25 +122,28 @@ export default function MapD3() {
     }
   };
 
-  const activeSingleSchoolName = useMemo(() => {
-    return orgSelectedSchool ? unifySchoolName(orgSelectedSchool) : '__NONE__';
-  }, [orgSelectedSchool, unifySchoolName]);
+  // orgSelectedSchool 存幼兒園 key（幼兒園ID，無 ID 者為內部 key）
+  const activeSchool = useMemo(() => {
+    return orgSelectedSchool ? getSchoolByKey(orgSelectedSchool) : null;
+  }, [orgSelectedSchool, getSchoolByKey]);
+
+  const activeSingleSchoolName = activeSchool ? activeSchool.name : '__NONE__';
 
   const activeSchoolOrgByYear = useMemo(() => {
-    if (!activeSingleSchoolName || activeSingleSchoolName === '__NONE__') return {};
-    return schoolOrgHistoryMap[norm(activeSingleSchoolName)]?.byYear || {};
-  }, [activeSingleSchoolName, schoolOrgHistoryMap]);
+    if (!activeSchool) return {};
+    return schoolOrgHistoryMap[activeSchool.key]?.byYear || {};
+  }, [activeSchool, schoolOrgHistoryMap]);
 
   const activeSchoolGroupedOrgs = useMemo(() => {
-    if (!activeSingleSchoolName || activeSingleSchoolName === '__NONE__') return [];
-    const rawList = schoolOrgHistoryMap[norm(activeSingleSchoolName)]?.rawList || [];
+    if (!activeSchool) return [];
+    const rawList = schoolOrgHistoryMap[activeSchool.key]?.rawList || [];
     return groupConsecutiveOrgYears(rawList);
-  }, [activeSingleSchoolName, schoolOrgHistoryMap]);
+  }, [activeSchool, schoolOrgHistoryMap]);
 
   const activeSchoolClosedYear = useMemo(() => {
-    if (!activeSingleSchoolName || activeSingleSchoolName === '__NONE__') return null;
-    return schoolClosureYearMap[norm(activeSingleSchoolName)] || null;
-  }, [activeSingleSchoolName, schoolClosureYearMap]);
+    if (!activeSchool) return null;
+    return schoolClosureYearMap[activeSchool.key] || null;
+  }, [activeSchool, schoolClosureYearMap]);
 
   const rightPanelHeaderTitle = useMemo(() => {
     return activeSingleSchoolName && activeSingleSchoolName !== '__NONE__'
@@ -151,13 +162,13 @@ export default function MapD3() {
     if (!activeSingleSchoolName || activeSingleSchoolName === '__NONE__') return [];
     return RAW_YEARS.map(yr => {
       const rec = allRecords.find(
-        r => r.cleanYear === yr && norm(r.schoolName) === norm(activeSingleSchoolName)
+        r => r.cleanYear === yr && activeSchool && r.schoolKey === activeSchool.key
       );
       const enrollRate = rec && rec.approved > 0
         ? Number(((rec.enrolled / rec.approved) * 100).toFixed(2))
         : null;
       const orgName = activeSchoolOrgByYear[yr] || '-';
-      const closureNote = !rec ? getClosureText(activeSingleSchoolName, yr) : null;
+      const closureNote = !rec ? getClosureText(activeSchool?.key, yr) : null;
 
       return {
         year: `${yr}學年度`,
@@ -172,7 +183,7 @@ export default function MapD3() {
         closureNote
       };
     });
-  }, [activeSingleSchoolName, allRecords, activeSchoolOrgByYear, getClosureText]);
+  }, [activeSingleSchoolName, activeSchool, allRecords, activeSchoolOrgByYear, getClosureText]);
 
   const overviewPeopleDomain = useMemo(() => {
     const vals = mainOverviewStats.flatMap(d => [d.核定人數, d.招生人數]);
@@ -198,10 +209,10 @@ export default function MapD3() {
     return targetYears.map(yr => {
       const schoolRec = activeSingleSchoolName === '__NONE__'
         ? null
-        : allRecords.find(r => r.cleanYear === yr && norm(r.schoolName) === norm(activeSingleSchoolName));
+        : allRecords.find(r => r.cleanYear === yr && activeSchool && r.schoolKey === activeSchool.key);
       const score = getRecordQuestionScore(schoolRec, currentQuestionMeta);
       const orgName = activeSchoolOrgByYear[yr] || '-';
-      const closureNote = !schoolRec ? getClosureText(activeSingleSchoolName, yr) : null;
+      const closureNote = !schoolRec ? getClosureText(activeSchool?.key, yr) : null;
 
       return {
         year: `${yr}學年度`,
@@ -216,6 +227,7 @@ export default function MapD3() {
   }, [
     selectedQuestionId,
     activeSingleSchoolName,
+    activeSchool,
     allRecords,
     getRecordQuestionScore,
     currentQuestionMeta,
@@ -230,7 +242,7 @@ export default function MapD3() {
 
   // 20題全覽與與前學年度比消長資料（113 vs 114）
   const all20ComparisonData = useMemo(() => {
-    const targetKey = activeSingleSchoolName !== '__NONE__' ? activeSingleSchoolName : null;
+    const targetKey = activeSchool ? activeSchool.key : null;
     const s113 = targetKey ? calcTargetYearSummary(targetKey, '113') : null;
     const s114 = targetKey ? calcTargetYearSummary(targetKey, '114') : null;
 
@@ -248,7 +260,7 @@ export default function MapD3() {
         diff113_114
       };
     });
-  }, [activeSingleSchoolName, calcTargetYearSummary]);
+  }, [activeSchool, calcTargetYearSummary]);
 
   const declinedQuestionCount = useMemo(
     () => all20ComparisonData.filter(q => q.diff113_114 !== null && q.diff113_114 < 0).length,
@@ -322,6 +334,9 @@ export default function MapD3() {
                 className="w-full min-w-0 p-2.5 border border-amber-300 rounded-xl text-xs sm:text-sm font-bold text-[#08090B] bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-[#F1C922]"
               >
                 <option value="ALL">📋 全部承辦法人</option>
+                {hasNoDataSchools && (
+                  <option value="__NO_DATA__">🗂️ 暫無資料（無承辦法人紀錄）</option>
+                )}
                 {filteredOrgList.map(org => (
                   <option key={org} value={org}>{org}</option>
                 ))}
@@ -336,13 +351,13 @@ export default function MapD3() {
               <div className="flex flex-col gap-2.5 overflow-y-auto max-h-[360px] sm:max-h-[460px] pr-1 pb-1">
                 {filteredSchoolsByOrg.length > 0 ? (
                   filteredSchoolsByOrg.map(item => {
-                    const isSelected = norm(orgSelectedSchool) === norm(item.schoolName);
-                    const closedYr = schoolClosureYearMap[norm(item.schoolName)];
+                    const isSelected = orgSelectedSchool === item.key;
+                    const closedYr = schoolClosureYearMap[item.key];
 
                     return (
                       <button
-                        key={item.schoolName}
-                        onClick={() => handleSelectSchoolCard(item.schoolName)}
+                        key={item.key}
+                        onClick={() => handleSelectSchoolCard(item.key)}
                         className={`text-left p-3.5 rounded-2xl transition-all flex flex-col gap-1.5 ${
                           isSelected
                             ? 'bg-[#F1C922] text-[#08090B] border-2 border-[#08090B] shadow-[3px_3px_0px_#08090B]'
@@ -367,7 +382,7 @@ export default function MapD3() {
                               <span
                                 className={`text-[11px] px-2 py-0.5 rounded-full font-extrabold whitespace-nowrap ${
                                   isSelected
-                                    ? 'bg-[#08090B] text-[#F1C922]'
+                                    ? 'bg-[#EA580C] text-white'
                                     : 'bg-white text-amber-950 border border-amber-300'
                                 }`}
                               >
@@ -378,6 +393,14 @@ export default function MapD3() {
                         </div>
 
                         <div className="flex flex-col gap-0.5">
+                          <span className={`text-xs font-semibold ${isSelected ? 'text-[#08090B]/85' : 'text-slate-600'}`}>
+                            幼兒園ID：{item.schoolId || '—'}
+                          </span>
+                          {!item.hasData && (
+                            <span className={`text-xs font-semibold ${isSelected ? 'text-[#08090B]/85' : 'text-slate-600'}`}>
+                              暫無資料
+                            </span>
+                          )}
                           {item.groupedOrgs.map((g, gIdx) => (
                             <span
                               key={gIdx}
@@ -416,8 +439,13 @@ export default function MapD3() {
                 {rightPanelHeaderTitle}
               </h2>
 
-              {activeSingleSchoolName && activeSingleSchoolName !== '__NONE__' && (
+              {activeSchool && (
                 <div className="flex flex-col gap-1 mt-2">
+                  <div className="flex items-center">
+                    <span className="text-xs bg-white text-amber-950 border border-amber-300 px-2.5 py-0.5 rounded-full font-bold">
+                      幼兒園ID：{activeSchool.id || '—'}
+                    </span>
+                  </div>
                   {activeSchoolGroupedOrgs.map((g, idx) => (
                     <div key={idx} className="flex items-center">
                       <span className="text-xs bg-[#FEF3C7] text-amber-950 border border-amber-300 px-2.5 py-0.5 rounded-full font-bold break-words">
@@ -425,6 +453,13 @@ export default function MapD3() {
                       </span>
                     </div>
                   ))}
+                  {!activeSchool.hasData && (
+                    <div className="flex items-center mt-0.5">
+                      <span className="text-xs bg-slate-100 text-slate-600 border border-slate-300 px-2.5 py-0.5 rounded-full font-bold">
+                        暫無資料
+                      </span>
+                    </div>
+                  )}
                   {activeSchoolClosedYear && (
                     <div className="flex items-center mt-0.5">
                       <span className="text-xs bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-0.5 rounded-full font-bold">
@@ -510,7 +545,7 @@ export default function MapD3() {
                   </button>
                   <button
                     onClick={() => exportToPNG(questionChartRef, `${currentTargetDisplayName}_${currentQuestionMeta.short}`)}
-                    className="text-xs bg-[#08090B] text-[#F1C922] px-3 py-2 rounded-lg shadow hover:bg-slate-800 font-bold whitespace-nowrap"
+                    className="text-xs bg-[#EA580C] text-white px-3 py-2 rounded-lg shadow hover:bg-[#C2410C] font-bold whitespace-nowrap"
                   >
                     輸出 PNG
                   </button>
@@ -587,9 +622,11 @@ export default function MapD3() {
                       <div className="w-full h-full flex items-center justify-center text-slate-400 font-medium text-sm text-center px-2">
                         {activeSingleSchoolName === '__NONE__'
                           ? '請先從左側清單選擇一間幼兒園'
-                          : activeSchoolClosedYear
-                            ? `此幼兒園已於 ${activeSchoolClosedYear} 學年度停辦，尚無此題資料`
-                            : '目前所選幼兒園尚無此題之問卷資料'}
+                          : activeSchool && !activeSchool.hasData
+                            ? '暫無資料'
+                            : activeSchoolClosedYear
+                              ? `此幼兒園已於 ${activeSchoolClosedYear} 學年度停辦，尚無此題資料`
+                              : '目前所選幼兒園尚無此題之問卷資料'}
                       </div>
                     )}
                   </div>
@@ -651,7 +688,7 @@ export default function MapD3() {
                     onClick={() => setShowOnlyDeclined(false)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-extrabold border transition-all ${
                       !showOnlyDeclined
-                        ? 'bg-[#08090B] text-[#F1C922] border-[#08090B] shadow-sm'
+                        ? 'bg-[#EA580C] text-white border-[#EA580C] shadow-sm'
                         : 'bg-white text-slate-700 border-amber-300 hover:bg-amber-50'
                     }`}
                   >
@@ -701,7 +738,7 @@ export default function MapD3() {
                       all20TableRef,
                       `20題全覽與消長${showOnlyDeclined ? '_僅下降題項' : ''}_${currentTargetDisplayName}`
                     )}
-                    className="text-xs bg-[#08090B] text-[#F1C922] px-3 py-1.5 rounded-lg shadow hover:bg-slate-800 font-bold whitespace-nowrap"
+                    className="text-xs bg-[#EA580C] text-white px-3 py-1.5 rounded-lg shadow hover:bg-[#C2410C] font-bold whitespace-nowrap"
                   >
                     輸出 PNG
                   </button>
@@ -818,7 +855,7 @@ export default function MapD3() {
                     </button>
                     <button
                       onClick={() => exportToPNG(overviewChartRef, `非營利招生規模_${currentTargetDisplayName}`)}
-                      className="text-xs bg-[#08090B] text-[#F1C922] px-2.5 py-1 rounded-lg shadow hover:bg-slate-800 font-bold"
+                      className="text-xs bg-[#EA580C] text-white px-2.5 py-1 rounded-lg shadow hover:bg-[#C2410C] font-bold"
                     >
                       輸出 PNG
                     </button>
@@ -884,7 +921,7 @@ export default function MapD3() {
                       </ResponsiveContainer>
                     ) : (
                       <div className="h-full flex items-center justify-center text-slate-400 text-sm">
-                        {activeSingleSchoolName === '__NONE__' ? '請先從左側清單選擇幼兒園' : '尚無招生資料'}
+                        {activeSingleSchoolName === '__NONE__' ? '請先從左側清單選擇幼兒園' : (activeSchool && !activeSchool.hasData ? '暫無資料' : '尚無招生資料')}
                       </div>
                     )}
                   </div>
@@ -918,7 +955,7 @@ export default function MapD3() {
                     </button>
                     <button
                       onClick={() => exportToPNG(scoreChartRef, `非營利家長滿意度平均分數_${currentTargetDisplayName}`)}
-                      className="text-xs bg-[#08090B] text-[#F1C922] px-2.5 py-1 rounded-lg shadow hover:bg-slate-800 font-bold"
+                      className="text-xs bg-[#EA580C] text-white px-2.5 py-1 rounded-lg shadow hover:bg-[#C2410C] font-bold"
                     >
                       輸出 PNG
                     </button>
@@ -980,7 +1017,7 @@ export default function MapD3() {
                       </ResponsiveContainer>
                     ) : (
                       <div className="h-full flex items-center justify-center text-slate-400 text-sm">
-                        尚無家長滿意度資料
+                        {activeSchool && !activeSchool.hasData ? '暫無資料' : '尚無家長滿意度資料'}
                       </div>
                     )}
                   </div>

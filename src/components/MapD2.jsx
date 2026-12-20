@@ -25,7 +25,8 @@ import {
 
 export default function MapD2() {
   const {
-    unifySchoolName,
+    allSchools,
+    getSchoolByKey,
     allRecords,
     schoolClosureYearMap,
     getClosureText,
@@ -66,14 +67,10 @@ export default function MapD2() {
 
   const districtSchoolOptions = useMemo(() => {
     const isTaipei = selectedDistrict.id === '台北市';
-    const namesSet = new Set();
-    allRecords.forEach(r => {
-      if (r.schoolName && (isTaipei || norm(r.district) === norm(selectedDistrict.name))) {
-        namesSet.add(r.schoolName);
-      }
-    });
-    return Array.from(namesSet).sort((a, b) => a.localeCompare(b, 'zh-Hant'));
-  }, [allRecords, selectedDistrict]);
+    return allSchools.filter(school =>
+      isTaipei || norm(school.district) === norm(selectedDistrict.name)
+    );
+  }, [allSchools, selectedDistrict]);
 
   const filteredDistricts = useMemo(() => {
     if (!searchQuery.trim()) return districtsMapping;
@@ -115,25 +112,28 @@ export default function MapD2() {
     }
   };
 
-  const activeSingleSchoolName = useMemo(() => {
-    return selectedTargetSchool !== 'ALL' ? unifySchoolName(selectedTargetSchool) : null;
-  }, [selectedTargetSchool, unifySchoolName]);
+  // selectedTargetSchool 存幼兒園 key（幼兒園ID，無 ID 者為內部 key），'ALL' 為全區平均
+  const activeSchool = useMemo(() => {
+    return selectedTargetSchool !== 'ALL' ? getSchoolByKey(selectedTargetSchool) : null;
+  }, [selectedTargetSchool, getSchoolByKey]);
+
+  const activeSingleSchoolName = activeSchool ? activeSchool.name : null;
 
   const activeSchoolOrgByYear = useMemo(() => {
-    if (!activeSingleSchoolName) return {};
-    return schoolOrgHistoryMap[norm(activeSingleSchoolName)]?.byYear || {};
-  }, [activeSingleSchoolName, schoolOrgHistoryMap]);
+    if (!activeSchool) return {};
+    return schoolOrgHistoryMap[activeSchool.key]?.byYear || {};
+  }, [activeSchool, schoolOrgHistoryMap]);
 
   const activeSchoolGroupedOrgs = useMemo(() => {
-    if (!activeSingleSchoolName) return [];
-    const rawList = schoolOrgHistoryMap[norm(activeSingleSchoolName)]?.rawList || [];
+    if (!activeSchool) return [];
+    const rawList = schoolOrgHistoryMap[activeSchool.key]?.rawList || [];
     return groupConsecutiveOrgYears(rawList);
-  }, [activeSingleSchoolName, schoolOrgHistoryMap]);
+  }, [activeSchool, schoolOrgHistoryMap]);
 
   const activeSchoolClosedYear = useMemo(() => {
-    if (!activeSingleSchoolName) return null;
-    return schoolClosureYearMap[norm(activeSingleSchoolName)] || null;
-  }, [activeSingleSchoolName, schoolClosureYearMap]);
+    if (!activeSchool) return null;
+    return schoolClosureYearMap[activeSchool.key] || null;
+  }, [activeSchool, schoolClosureYearMap]);
 
   const currentTargetDisplayName = useMemo(() => {
     return selectedTargetSchool === 'ALL'
@@ -146,13 +146,13 @@ export default function MapD2() {
     if (activeSingleSchoolName) {
       return RAW_YEARS.map(yr => {
         const rec = allRecords.find(
-          r => r.cleanYear === yr && norm(r.schoolName) === norm(activeSingleSchoolName)
+          r => r.cleanYear === yr && activeSchool && r.schoolKey === activeSchool.key
         );
         const enrollRate = rec && rec.approved > 0
           ? Number(((rec.enrolled / rec.approved) * 100).toFixed(2))
           : null;
         const orgName = activeSchoolOrgByYear[yr] || '-';
-        const closureNote = !rec ? getClosureText(activeSingleSchoolName, yr) : null;
+        const closureNote = !rec ? getClosureText(activeSchool?.key, yr) : null;
 
         return {
           year: `${yr}學年度`,
@@ -183,7 +183,7 @@ export default function MapD2() {
         closureNote: null
       };
     });
-  }, [activeSingleSchoolName, allRecords, activeSchoolOrgByYear, getClosureText, selectedDistrict.name, calcTargetYearSummary]);
+  }, [activeSingleSchoolName, activeSchool, allRecords, activeSchoolOrgByYear, getClosureText, selectedDistrict.name, calcTargetYearSummary]);
 
   const overviewPeopleDomain = useMemo(() => {
     const vals = mainOverviewStats.flatMap(d => [d.核定人數, d.招生人數]);
@@ -217,11 +217,11 @@ export default function MapD2() {
         };
       } else {
         const schoolRec = allRecords.find(
-          r => r.cleanYear === yr && norm(r.schoolName) === norm(activeSingleSchoolName)
+          r => r.cleanYear === yr && activeSchool && r.schoolKey === activeSchool.key
         );
         const score = getRecordQuestionScore(schoolRec, currentQuestionMeta);
         const orgName = activeSchoolOrgByYear[yr] || '-';
-        const closureNote = !schoolRec ? getClosureText(activeSingleSchoolName, yr) : null;
+        const closureNote = !schoolRec ? getClosureText(activeSchool?.key, yr) : null;
 
         return {
           year: `${yr}學年度`,
@@ -238,6 +238,7 @@ export default function MapD2() {
     selectedDistrict.name,
     selectedQuestionId,
     activeSingleSchoolName,
+    activeSchool,
     calcTargetYearSummary,
     allRecords,
     getRecordQuestionScore,
@@ -253,7 +254,7 @@ export default function MapD2() {
 
   // 20題全覽與與前學年度比消長資料（113 vs 114）
   const all20ComparisonData = useMemo(() => {
-    const targetKey = activeSingleSchoolName || selectedDistrict.name;
+    const targetKey = activeSchool ? activeSchool.key : selectedDistrict.name;
     const s113 = calcTargetYearSummary(targetKey, '113');
     const s114 = calcTargetYearSummary(targetKey, '114');
 
@@ -271,7 +272,7 @@ export default function MapD2() {
         diff113_114
       };
     });
-  }, [activeSingleSchoolName, selectedDistrict.name, calcTargetYearSummary]);
+  }, [activeSchool, selectedDistrict.name, calcTargetYearSummary]);
 
   const declinedQuestionCount = useMemo(
     () => all20ComparisonData.filter(q => q.diff113_114 !== null && q.diff113_114 < 0).length,
@@ -465,8 +466,13 @@ export default function MapD2() {
                 {activeSingleSchoolName || selectedDistrict.name}
               </h2>
 
-              {activeSingleSchoolName && (
+              {activeSchool && (
                 <div className="flex flex-col gap-1 mt-2">
+                  <div className="flex items-center">
+                    <span className="text-xs bg-white text-amber-950 border border-amber-300 px-2.5 py-0.5 rounded-full font-bold">
+                      幼兒園ID：{activeSchool.id || '—'}
+                    </span>
+                  </div>
                   {activeSchoolGroupedOrgs.map((g, idx) => (
                     <div key={idx} className="flex items-center">
                       <span className="text-xs bg-[#FEF3C7] text-amber-950 border border-amber-300 px-2.5 py-0.5 rounded-full font-bold">
@@ -474,6 +480,13 @@ export default function MapD2() {
                       </span>
                     </div>
                   ))}
+                  {!activeSchool.hasData && (
+                    <div className="flex items-center mt-0.5">
+                      <span className="text-xs bg-slate-100 text-slate-600 border border-slate-300 px-2.5 py-0.5 rounded-full font-bold">
+                        暫無資料
+                      </span>
+                    </div>
+                  )}
                   {activeSchoolClosedYear && (
                     <div className="flex items-center mt-0.5">
                       <span className="text-xs bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-0.5 rounded-full font-bold">
@@ -535,11 +548,11 @@ export default function MapD2() {
                 </option>
                 {districtSchoolOptions.length > 0 && (
                   <optgroup label={`🏫 ${selectedDistrict.name} 個別幼兒園歷年追蹤`}>
-                    {districtSchoolOptions.map(schoolName => {
-                      const cYr = schoolClosureYearMap[norm(schoolName)];
+                    {districtSchoolOptions.map(school => {
+                      const cYr = schoolClosureYearMap[school.key];
                       return (
-                        <option key={schoolName} value={schoolName}>
-                          {schoolName}{cYr ? ` (已於${cYr}學年度停辦)` : ''}
+                        <option key={school.key} value={school.key}>
+                          {school.name}（幼兒園ID：{school.id || '—'}）{!school.hasData ? ' (暫無資料)' : ''}{cYr ? ` (已於${cYr}學年度停辦)` : ''}
                         </option>
                       );
                     })}
@@ -600,7 +613,7 @@ export default function MapD2() {
                   </button>
                   <button
                     onClick={() => exportToPNG(questionChartRef, `${currentTargetDisplayName}_${currentQuestionMeta.short}`)}
-                    className="text-xs bg-[#08090B] text-[#F1C922] px-3 py-2 rounded-lg shadow hover:bg-slate-800 font-bold whitespace-nowrap"
+                    className="text-xs bg-[#EA580C] text-white px-3 py-2 rounded-lg shadow hover:bg-[#C2410C] font-bold whitespace-nowrap"
                   >
                     輸出 PNG
                   </button>
@@ -690,9 +703,11 @@ export default function MapD2() {
                       </ResponsiveContainer>
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-slate-400 font-medium text-sm text-center px-2">
-                        {activeSchoolClosedYear
-                          ? `此幼兒園已於 ${activeSchoolClosedYear} 學年度停辦，尚無此題資料`
-                          : '目前所選範圍尚無此題之問卷資料'}
+                        {activeSchool && !activeSchool.hasData
+                          ? '暫無資料'
+                          : activeSchoolClosedYear
+                            ? `此幼兒園已於 ${activeSchoolClosedYear} 學年度停辦，尚無此題資料`
+                            : '目前所選範圍尚無此題之問卷資料'}
                       </div>
                     )}
                   </div>
@@ -781,7 +796,7 @@ export default function MapD2() {
                     onClick={() => setShowOnlyDeclined(false)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-extrabold border transition-all ${
                       !showOnlyDeclined
-                        ? 'bg-[#08090B] text-[#F1C922] border-[#08090B] shadow-sm'
+                        ? 'bg-[#EA580C] text-white border-[#EA580C] shadow-sm'
                         : 'bg-white text-slate-700 border-amber-300 hover:bg-amber-50'
                     }`}
                   >
@@ -831,7 +846,7 @@ export default function MapD2() {
                       all20TableRef,
                       `20題全覽與消長${showOnlyDeclined ? '_僅下降題項' : ''}_${currentTargetDisplayName}`
                     )}
-                    className="text-xs bg-[#08090B] text-[#F1C922] px-3 py-1.5 rounded-lg shadow hover:bg-slate-800 font-bold whitespace-nowrap"
+                    className="text-xs bg-[#EA580C] text-white px-3 py-1.5 rounded-lg shadow hover:bg-[#C2410C] font-bold whitespace-nowrap"
                   >
                     輸出 PNG
                   </button>
@@ -948,7 +963,7 @@ export default function MapD2() {
                     </button>
                     <button
                       onClick={() => exportToPNG(overviewChartRef, `非營利招生規模_${currentTargetDisplayName}`)}
-                      className="text-xs bg-[#08090B] text-[#F1C922] px-2.5 py-1 rounded-lg shadow hover:bg-slate-800 font-bold"
+                      className="text-xs bg-[#EA580C] text-white px-2.5 py-1 rounded-lg shadow hover:bg-[#C2410C] font-bold"
                     >
                       輸出 PNG
                     </button>
@@ -1013,7 +1028,7 @@ export default function MapD2() {
                         </LineChart>
                       </ResponsiveContainer>
                     ) : (
-                      <div className="h-full flex items-center justify-center text-slate-400">尚無資料</div>
+                      <div className="h-full flex items-center justify-center text-slate-400">{activeSchool && !activeSchool.hasData ? '暫無資料' : '尚無資料'}</div>
                     )}
                   </div>
                 </div>
@@ -1046,7 +1061,7 @@ export default function MapD2() {
                     </button>
                     <button
                       onClick={() => exportToPNG(scoreChartRef, `非營利家長滿意度平均分數_${currentTargetDisplayName}`)}
-                      className="text-xs bg-[#08090B] text-[#F1C922] px-2.5 py-1 rounded-lg shadow hover:bg-slate-800 font-bold"
+                      className="text-xs bg-[#EA580C] text-white px-2.5 py-1 rounded-lg shadow hover:bg-[#C2410C] font-bold"
                     >
                       輸出 PNG
                     </button>
@@ -1107,7 +1122,7 @@ export default function MapD2() {
                         </LineChart>
                       </ResponsiveContainer>
                     ) : (
-                      <div className="h-full flex items-center justify-center text-slate-400">尚無家長滿意度資料</div>
+                      <div className="h-full flex items-center justify-center text-slate-400">{activeSchool && !activeSchool.hasData ? '暫無資料' : '尚無家長滿意度資料'}</div>
                     )}
                   </div>
 

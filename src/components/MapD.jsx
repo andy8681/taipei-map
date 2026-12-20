@@ -3,11 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { toPng } from 'html-to-image';
 import * as XLSX from 'xlsx';
 
-// 引入 112 ~ 114 學年度非營利資料與法人對照檔 (請確認 src/data/ 下檔名一致)
-import data112 from '../data/112_非營利.json';
-import data113 from '../data/113_非營利.json';
-import data114 from '../data/114_非營利.json';
-import orgData from '../data/非營利_法人.json';
+// 引入合併後的巢狀結構資料：一間幼兒園一筆，內含 112 ~ 114 學年度資料
+// (請確認 src/data/ 下檔名一致；幼兒園ID 為名錄之幼兒園帳號，無帳號者為 null)
+import overviewData from '../data/非營利總覽.json';
 
 // ============================================================================
 // 共用常數與題目定義（供 MapD 與 MapD1 ~ MapD4 共同引用）
@@ -297,7 +295,7 @@ export const LINE_STYLES = [
 
 export const PRESET_RENAMED_SCHOOLS = [
   {
-    canonical: '臺北市三民非營利幼兒園（114學年前名為臺北市經國三民非營利幼兒園）',
+    canonical: '臺北市三民非營利幼兒園',
     aliases: [
       '臺北市經國三民非營利幼兒園',
       '臺北市三民非營利幼兒園',
@@ -305,7 +303,7 @@ export const PRESET_RENAMED_SCHOOLS = [
     ]
   },
   {
-    canonical: '臺北市瑠中非營利幼兒園（114學年前名為臺北市瑠公非營利幼兒園）',
+    canonical: '臺北市瑠中非營利幼兒園',
     aliases: [
       '臺北市瑠公非營利幼兒園',
       '臺北市瑠中非營利幼兒園',
@@ -631,7 +629,7 @@ export function MapDSubpageHeader({ activeId }) {
                 onClick={() => handleGo(tab.path)}
                 className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all text-center ${
                   isActive
-                    ? 'bg-[#08090B] text-[#F1C922] shadow-sm border border-[#08090B]'
+                    ? 'bg-[#EA580C] text-white shadow-sm border border-[#EA580C]'
                     : 'bg-amber-50/80 text-amber-950 border border-amber-200 hover:bg-[#F1C922]/40'
                 }`}
               >
@@ -658,83 +656,127 @@ export function MapDSubpageHeader({ activeId }) {
 // 共用資料運算 Hook（供 MapD 與 MapD1 ~ MapD4 統一取得清洗後資料）
 // ============================================================================
 export function useMapDData() {
-  const is114TwentyFormat = useMemo(() => {
-    if (!Array.isArray(data114) || data114.length === 0) return true;
-    return data114.some(d => d.Q18 !== undefined || d.Q19 !== undefined || d.Q20 !== undefined);
+  // 巢狀資料正規化：一間幼兒園一筆，幼兒園ID（名錄帳號）為區隔依據；
+  // 無 ID 者（115 名錄查無帳號）以現在名稱組成內部 key，介面顯示「幼兒園ID：—」。
+  const schools = useMemo(() => {
+    const list = Array.isArray(overviewData) ? overviewData : [];
+    return list.map(item => {
+      const id = item.幼兒園ID ? String(item.幼兒園ID) : null;
+      const name = String(item.現在名稱 || '').trim();
+      const aliases = Array.isArray(item.曾用名稱) ? item.曾用名稱.filter(Boolean) : [];
+      const yearRecords = (Array.isArray(item.年度資料) ? item.年度資料 : [])
+        .filter(d => Number(cleanYear(d.年份)) <= 114)
+        .sort((a, b) => Number(cleanYear(a.年份)) - Number(cleanYear(b.年份)));
+      return {
+        key: id || `NAME:${name}`,
+        id,
+        name,
+        district: String(item.鄉鎮 || '').trim(),
+        aliases,
+        yearRecords,
+        hasData: yearRecords.length > 0,
+        hasSurveyData: yearRecords.some(d => d.核定人數 !== null && d.核定人數 !== undefined)
+      };
+    }).filter(school => school.name);
   }, []);
 
-  const unifySchoolName = useMemo(() => {
-    const aliasMap = new Map();
+  // 介面顯示用園所清單：維持原本篩選規則（職場互助教保服務中心僅保留臺北捷運一間）
+  const allSchools = useMemo(
+    () => schools
+      .filter(school => isValidInstitution(school.name))
+      .sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant')),
+    [schools]
+  );
 
+  const schoolByKey = useMemo(() => {
+    const map = {};
+    schools.forEach(school => { map[school.key] = school; });
+    return map;
+  }, [schools]);
+
+  // 以 key / 幼兒園ID / 現在名稱 / 曾用名稱 / 當年度名稱 解析出園所 key
+  const resolveSchoolKey = useMemo(() => {
+    const lookup = new Map();
+    schools.forEach(school => {
+      lookup.set(school.key, school.key);
+      if (school.id) lookup.set(school.id, school.key);
+      lookup.set(norm(school.name), school.key);
+      school.aliases.forEach(a => lookup.set(norm(a), school.key));
+      school.yearRecords.forEach(d => {
+        if (d.當年度名稱) lookup.set(norm(d.當年度名稱), school.key);
+      });
+    });
     PRESET_RENAMED_SCHOOLS.forEach(({ canonical, aliases }) => {
-      aliases.forEach(a => aliasMap.set(norm(a), canonical));
+      const key = lookup.get(norm(canonical));
+      if (key) aliases.forEach(a => lookup.set(norm(a), key));
     });
-
-    const rawNames = [
-      ...(Array.isArray(data112) ? data112.map(d => d.幼兒園名稱 || d.機構名稱) : []),
-      ...(Array.isArray(data113) ? data113.map(d => d.幼兒園名稱 || d.機構名稱) : []),
-      ...(Array.isArray(data114) ? data114.map(d => d.幼兒園名稱 || d.機構名稱) : []),
-      ...(Array.isArray(orgData) ? orgData.map(d => d.幼兒園 || d.幼兒園名稱) : [])
-    ];
-
-    const renameRegex = /^(.+?)[(（][^()（）]*?名為([^()（）]+)[)）]$/;
-    rawNames.forEach(raw => {
-      if (!raw) return;
-      const trimmed = String(raw).trim();
-      const match = trimmed.match(renameRegex);
-      if (match) {
-        const newShortName = match[1].trim();
-        const oldName = match[2].trim();
-        aliasMap.set(norm(trimmed), trimmed);
-        aliasMap.set(norm(newShortName), trimmed);
-        aliasMap.set(norm(oldName), trimmed);
-      }
-    });
-
-    return (name) => {
-      const s = String(name || '').trim();
-      if (!s) return '';
-      return aliasMap.get(norm(s)) || s;
+    return (input) => {
+      if (!input) return null;
+      const s = String(input).trim();
+      return lookup.get(s) || lookup.get(norm(s)) || null;
     };
-  }, []);
+  }, [schools]);
 
+  const getSchoolByKey = useMemo(
+    () => (input) => {
+      const key = resolveSchoolKey(input);
+      return key ? (schoolByKey[key] || null) : null;
+    },
+    [resolveSchoolKey, schoolByKey]
+  );
+
+  // 名稱統一為現在名稱（舊名、當年度名稱、ID、key 皆可傳入）
+  const unifySchoolName = useMemo(
+    () => (name) => {
+      const school = getSchoolByKey(name);
+      return school ? school.name : String(name || '').trim();
+    },
+    [getSchoolByKey]
+  );
+
+  const is114TwentyFormat = useMemo(
+    () => schools.some(school => school.yearRecords.some(
+      d => cleanYear(d.年份) === '114' && (d.Q18 !== undefined || d.Q19 !== undefined || d.Q20 !== undefined)
+    )),
+    [schools]
+  );
+
+  // 展開巢狀資料為問卷紀錄清單（僅含有問卷數據之學年度，維持原本統計口徑）
   const allRecords = useMemo(() => {
-    const combined = [
-      ...(Array.isArray(data112) ? data112.map(d => ({ ...d, 年份: d.年份 || '112學年度' })) : []),
-      ...(Array.isArray(data113) ? data113.map(d => ({ ...d, 年份: d.年份 || '113學年度' })) : []),
-      ...(Array.isArray(data114) ? data114.map(d => ({ ...d, 年份: d.年份 || '114學年度' })) : [])
-    ];
-
-    return combined
-      .filter(item => {
-        const rawName = String(item.幼兒園名稱 || item.機構名稱 || '').trim();
-        return isValidInstitution(rawName);
-      })
-      .map(item => {
-        const yr = cleanYear(item.年份);
-        const dist = item.鄉鎮 || item.行政區 || '';
-        const rawName = String(item.幼兒園名稱 || item.機構名稱 || '').trim();
-        const unifiedName = unifySchoolName(rawName);
-        const rawRate = safeNum(item.問卷回收率);
+    const records = [];
+    schools.forEach(school => {
+      if (!isValidInstitution(school.name)) return;
+      school.yearRecords.forEach(d => {
+        const hasSurvey = d.核定人數 !== null && d.核定人數 !== undefined;
+        if (!hasSurvey) return;
+        const yr = cleanYear(d.年份);
+        const rawName = String(d.當年度名稱 || school.name).trim();
+        const rawRate = safeNum(d.問卷回收率);
         const responseRatePct = rawRate !== null
           ? (rawRate <= 1.5 ? Number((rawRate * 100).toFixed(2)) : Number(rawRate.toFixed(2)))
           : null;
-
-        return {
-          ...item,
+        records.push({
+          ...d,
+          年份: `${yr}學年度`,
+          鄉鎮: school.district,
+          幼兒園名稱: rawName,
           cleanYear: yr,
           yearLabel: `${yr}學年度`,
-          district: dist,
+          district: school.district,
           rawSchoolName: rawName,
-          schoolName: unifiedName,
-          approved: safeNum(item.核定人數) ?? 0,
-          enrolled: safeNum(item.招生人數 ?? item.入園人數) ?? 0,
+          schoolName: school.name,
+          schoolId: school.id,
+          schoolKey: school.key,
+          approved: safeNum(d.核定人數) ?? 0,
+          enrolled: safeNum(d.招生人數 ?? d.入園人數) ?? 0,
           responseRate: responseRatePct,
-          overallScore: safeNum(item.機構平均得分),
-          pctScore: safeNum(item.機構百分制得分)
-        };
+          overallScore: safeNum(d.機構平均得分),
+          pctScore: safeNum(d.機構百分制得分)
+        });
       });
-  }, [unifySchoolName]);
+    });
+    return records;
+  }, [schools]);
 
   const globalAvailableYears = useMemo(() => {
     const set = new Set();
@@ -748,16 +790,14 @@ export function useMapDData() {
   const schoolClosureYearMap = useMemo(() => {
     const yearsBySchool = {};
     allRecords.forEach(r => {
-      if (!r.schoolName) return;
-      const key = norm(r.schoolName);
       const yNum = Number(r.cleanYear);
       if (!isNaN(yNum)) {
-        if (!yearsBySchool[key]) yearsBySchool[key] = new Set();
-        yearsBySchool[key].add(yNum);
+        if (!yearsBySchool[r.schoolKey]) yearsBySchool[r.schoolKey] = new Set();
+        yearsBySchool[r.schoolKey].add(yNum);
       }
     });
 
-    const maxGlobalYear = globalAvailableYears.length > 0 ? Math.max(...globalAvailableYears) : 112;
+    const maxGlobalYear = globalAvailableYears.length > 0 ? Math.max(...globalAvailableYears) : 114;
     const closureMap = {};
 
     Object.entries(yearsBySchool).forEach(([key, yrSet]) => {
@@ -774,9 +814,10 @@ export function useMapDData() {
     return closureMap;
   }, [allRecords, globalAvailableYears]);
 
-  const getClosureText = (schoolName, yrStr) => {
-    if (!schoolName || schoolName === 'ALL' || schoolName === '__NONE__') return null;
-    const closedYear = schoolClosureYearMap[norm(unifySchoolName(schoolName))];
+  const getClosureText = (schoolKeyOrName, yrStr) => {
+    if (!schoolKeyOrName || schoolKeyOrName === 'ALL' || schoolKeyOrName === '__NONE__') return null;
+    const key = resolveSchoolKey(schoolKeyOrName);
+    const closedYear = key ? schoolClosureYearMap[key] : null;
     const yNum = Number(yrStr);
     if (closedYear && !isNaN(yNum) && yNum >= closedYear) {
       return `已於${closedYear}學年度停辦`;
@@ -785,55 +826,46 @@ export function useMapDData() {
   };
 
   const normalizedOrgRecords = useMemo(() => {
-    if (!Array.isArray(orgData)) return [];
-    return orgData
-      .map(d => {
-        const rawSchool = String(d.幼兒園 || d.幼兒園名稱 || '').trim();
-        return {
-          rawSchoolName: rawSchool,
-          schoolName: unifySchoolName(rawSchool),
-          orgName: String(d.法人 || d.承辦法人 || '').trim(),
+    const records = [];
+    schools.forEach(school => {
+      if (!isValidInstitution(school.name)) return;
+      school.yearRecords.forEach(d => {
+        const orgName = String(d.法人 || '').trim();
+        if (!orgName) return;
+        records.push({
+          schoolKey: school.key,
+          schoolId: school.id,
+          rawSchoolName: String(d.當年度名稱 || school.name).trim(),
+          schoolName: school.name,
+          orgName,
           cleanYear: cleanYear(d.年份)
-        };
-      })
-      .filter(d => d.schoolName && d.orgName && isValidInstitution(d.rawSchoolName));
-  }, [unifySchoolName]);
+        });
+      });
+    });
+    return records;
+  }, [schools]);
 
   const schoolOrgHistoryMap = useMemo(() => {
     const map = {};
     normalizedOrgRecords.forEach(item => {
-      const key = norm(item.schoolName);
-      if (!map[key]) {
-        map[key] = { displayName: item.schoolName, byYear: {}, rawList: [] };
+      if (!map[item.schoolKey]) {
+        map[item.schoolKey] = { displayName: item.schoolName, schoolId: item.schoolId, byYear: {}, rawList: [] };
       }
-      map[key].byYear[item.cleanYear] = item.orgName;
-      map[key].rawList.push({ year: item.cleanYear, orgName: item.orgName });
+      map[item.schoolKey].byYear[item.cleanYear] = item.orgName;
+      map[item.schoolKey].rawList.push({ year: item.cleanYear, orgName: item.orgName });
     });
     return map;
   }, [normalizedOrgRecords]);
 
   const schoolDistrictLookup = useMemo(() => {
     const map = {};
-    allRecords.forEach(r => {
-      if (r.schoolName && r.district) {
-        map[norm(r.schoolName)] = r.district;
-      }
+    allSchools.forEach(school => {
+      if (school.district) map[school.key] = school.district;
     });
     return map;
-  }, [allRecords]);
+  }, [allSchools]);
 
-  const allUniqueSchools = useMemo(() => {
-    const map = new Map();
-    allRecords.forEach(r => {
-      if (r.schoolName) {
-        const key = norm(r.schoolName);
-        if (!map.has(key)) {
-          map.set(key, { name: r.schoolName, district: r.district || '' });
-        }
-      }
-    });
-    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant'));
-  }, [allRecords]);
+  const allUniqueSchools = allSchools;
 
   const getRecordQuestionScore = (record, qMeta) => {
     if (!record) return null;
@@ -849,16 +881,16 @@ export function useMapDData() {
     const districtNormSet = new Set(districtsMapping.map(d => norm(d.name)));
 
     return (targetName, yr) => {
-      const unifiedTarget = unifySchoolName(targetName);
-      const nTarget = norm(unifiedTarget);
+      const nTarget = norm(targetName);
       const isTaipei = nTarget === '台北市';
       const isDistrict = districtNormSet.has(nTarget);
+      const schoolKey = (!isTaipei && !isDistrict) ? resolveSchoolKey(targetName) : null;
 
       const rows = allRecords.filter(r => {
         if (r.cleanYear !== yr) return false;
         if (isTaipei) return true;
         if (isDistrict) return norm(r.district) === nTarget;
-        return norm(r.schoolName) === nTarget;
+        return schoolKey !== null && r.schoolKey === schoolKey;
       });
 
       const count = rows.length;
@@ -901,11 +933,14 @@ export function useMapDData() {
         qScores
       };
     };
-  }, [allRecords, is114TwentyFormat, unifySchoolName]);
+  }, [allRecords, is114TwentyFormat, resolveSchoolKey]);
 
   return {
     is114TwentyFormat,
     unifySchoolName,
+    resolveSchoolKey,
+    getSchoolByKey,
+    allSchools,
     allRecords,
     globalAvailableYears,
     schoolClosureYearMap,
