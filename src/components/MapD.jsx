@@ -680,10 +680,11 @@ export function useMapDData() {
     }).filter(school => school.name);
   }, []);
 
-  // 介面顯示用園所清單：維持原本篩選規則（職場互助教保服務中心僅保留臺北捷運一間）
+  // 介面顯示用園所清單：維持原本篩選規則（職場互助教保服務中心僅保留臺北捷運一間），
+  // 且不顯示無年度資料的園所（115 新設立與中央機關共 6 間，JSON 資料保留、日後有資料即自動顯示）
   const allSchools = useMemo(
     () => schools
-      .filter(school => isValidInstitution(school.name))
+      .filter(school => isValidInstitution(school.name) && school.hasData)
       .sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant')),
     [schools]
   );
